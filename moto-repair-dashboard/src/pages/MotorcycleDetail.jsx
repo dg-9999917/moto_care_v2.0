@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getMotorcycleHistory, linkQr, unlinkQr } from '../api';
+import QRCode from 'qrcode';
+import { getMotorcycleHistory, linkQr, unlinkQr, getServerInfo } from '../api';
 
 const krw = (n) => '₩' + n.toLocaleString('ko-KR');
 const km  = (n) => n != null ? n.toLocaleString('ko-KR') + ' km' : '-';
@@ -56,11 +57,33 @@ function VisitCard({ visit }) {
   );
 }
 
-function QrSection({ motorcycleId, qrCodes, onRefresh }) {
-  const [qrInput, setQrInput]   = useState('');
-  const [linking, setLinking]   = useState(false);
-  const [linkErr, setLinkErr]   = useState(null);
+function QrSection({ motorcycleId, licensePlate, qrCodes, onRefresh }) {
+  const [qrInput, setQrInput]     = useState('');
+  const [linking, setLinking]     = useState(false);
+  const [linkErr, setLinkErr]     = useState(null);
   const [unlinking, setUnlinking] = useState(null);
+  const [serverIp, setServerIp]   = useState(window.location.hostname || 'localhost');
+  const [qrImages, setQrImages]   = useState({});
+
+  useEffect(() => {
+    getServerInfo()
+      .then(({ ip }) => { if (ip) setServerIp(ip); })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (qrCodes.length === 0) { setQrImages({}); return; }
+    const imgs = {};
+    Promise.all(
+      qrCodes.map(async q => {
+        const url = `http://${serverIp}:3000/qr/${q.id}`;
+        imgs[q.id] = await QRCode.toDataURL(url, {
+          width: 180, margin: 2,
+          color: { dark: '#0f172a', light: '#ffffff' },
+        });
+      })
+    ).then(() => setQrImages({ ...imgs }));
+  }, [qrCodes, serverIp]);
 
   const handleLink = async (e) => {
     e.preventDefault();
@@ -88,27 +111,91 @@ function QrSection({ motorcycleId, qrCodes, onRefresh }) {
     }
   };
 
+  const handleDownload = (qrId, dataUrl) => {
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `qr_${licensePlate || qrId}.png`;
+    a.click();
+  };
+
+  const handlePrint = (qrId, dataUrl) => {
+    const qrUrl = `http://${serverIp}:3000/qr/${qrId}`;
+    const w = window.open('', '_blank');
+    w.document.write(`<!DOCTYPE html><html><head><title>QR #${qrId}</title>
+      <style>@media print{body{margin:0}}body{font-family:sans-serif;text-align:center;padding:32px}</style>
+      </head><body>
+        <img src="${dataUrl}" style="width:200px;height:200px;display:block;margin:0 auto;"/>
+        <div style="font-size:20px;font-weight:700;font-family:monospace;margin-top:12px">${licensePlate || ''}</div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:6px;word-break:break-all">${qrUrl}</div>
+        <script>window.onload=function(){window.print();}<\/script>
+      </body></html>`);
+    w.document.close();
+  };
+
   return (
     <div className="card" style={{ marginBottom: 20 }}>
       <div style={{ fontWeight: 700, marginBottom: 12 }}>🏷 QR 코드</div>
       {qrCodes.length === 0 ? (
-        <p style={{ fontSize: 14, color: 'var(--text-muted)', marginBottom: 12 }}>연결된 QR 없음</p>
+        <div style={{ fontSize: 14, color: 'var(--text-muted)', padding: '16px 0',
+          textAlign: 'center', marginBottom: 12 }}>
+          연결된 QR 없음
+        </div>
       ) : (
         <div style={{ marginBottom: 12 }}>
           {qrCodes.map(q => (
-            <div key={q.id} style={{
-              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-              padding: '8px 0', borderBottom: '1px solid #f1f5f9', fontSize: 14,
-            }}>
-              <span style={{ fontFamily: 'monospace' }}>QR #{q.id}</span>
-              <span style={{ fontSize: 12, color: '#64748b' }}>
-                연결: {q.linked_at ? q.linked_at.slice(0, 10) : '-'}
-              </span>
-              <button className="btn btn-ghost" style={{ padding: '4px 10px', fontSize: 12 }}
-                disabled={unlinking === q.id}
-                onClick={() => handleUnlink(q.id)}>
-                {unlinking === q.id ? '...' : '연결 해제'}
-              </button>
+            <div key={q.id} style={{ padding: '12px 0', borderBottom: '1px solid #f1f5f9' }}>
+              {/* 상단 행: QR ID / 연결일 / 해제 버튼 */}
+              <div style={{ display: 'flex', justifyContent: 'space-between',
+                alignItems: 'center', marginBottom: 10 }}>
+                <span style={{ fontFamily: 'monospace', fontWeight: 600, fontSize: 14 }}>
+                  QR #{q.id}
+                </span>
+                <span style={{ fontSize: 12, color: '#64748b' }}>
+                  연결: {q.linked_at ? q.linked_at.slice(0, 10) : '-'}
+                </span>
+                <button className="btn btn-ghost" style={{ padding: '4px 10px', fontSize: 12 }}
+                  disabled={unlinking === q.id}
+                  onClick={() => handleUnlink(q.id)}>
+                  {unlinking === q.id ? '...' : '연결 해제'}
+                </button>
+              </div>
+              {/* QR 이미지 + URL + 다운로드/인쇄 */}
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16 }}>
+                {qrImages[q.id] ? (
+                  <img src={qrImages[q.id]} alt={`QR #${q.id}`}
+                    style={{ width: 120, height: 120, border: '1px solid #e2e8f0',
+                      borderRadius: 6, flexShrink: 0 }} />
+                ) : (
+                  <div style={{ width: 120, height: 120, flexShrink: 0, display: 'flex',
+                    alignItems: 'center', justifyContent: 'center',
+                    border: '1px solid #e2e8f0', borderRadius: 6 }}>
+                    <div className="spinner" />
+                  </div>
+                )}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 4, minWidth: 0 }}>
+                  <div style={{ fontSize: 11, color: '#94a3b8', wordBreak: 'break-all' }}>
+                    {`http://${serverIp}:3000/qr/${q.id}`}
+                  </div>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <button
+                      className="btn btn-ghost"
+                      style={{ fontSize: 12, padding: '4px 10px' }}
+                      disabled={!qrImages[q.id]}
+                      onClick={() => handleDownload(q.id, qrImages[q.id])}
+                    >
+                      ⬇ 다운로드
+                    </button>
+                    <button
+                      className="btn btn-ghost"
+                      style={{ fontSize: 12, padding: '4px 10px' }}
+                      disabled={!qrImages[q.id]}
+                      onClick={() => handlePrint(q.id, qrImages[q.id])}
+                    >
+                      🖨 인쇄
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           ))}
         </div>
@@ -118,7 +205,8 @@ function QrSection({ motorcycleId, qrCodes, onRefresh }) {
         <input className="form-input" style={{ flex: 1, fontSize: 14 }}
           value={qrInput} onChange={e => setQrInput(e.target.value)}
           placeholder="연결할 QR ID (숫자)" type="number" min="1" disabled={linking} />
-        <button type="submit" className="btn btn-primary" style={{ fontSize: 13 }} disabled={linking || !qrInput.trim()}>
+        <button type="submit" className="btn btn-primary" style={{ fontSize: 13 }}
+          disabled={linking || !qrInput.trim()}>
           {linking ? '연결 중...' : 'QR 연결'}
         </button>
       </form>
@@ -187,7 +275,7 @@ export default function MotorcycleDetail() {
       </div>
 
       {/* QR 연결 */}
-      <QrSection motorcycleId={m.id} qrCodes={qr_codes} onRefresh={load} />
+      <QrSection motorcycleId={m.id} licensePlate={m.license_plate} qrCodes={qr_codes} onRefresh={load} />
 
       {/* 예약 이력 */}
       {reservations.length > 0 && (
