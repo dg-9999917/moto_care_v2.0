@@ -21,6 +21,7 @@ export const getConsumableSummary   = ()         => fetch('/api/consumables/summ
 export const getConsumablesByMoto   = (id)       => fetch(`/api/consumables/motorcycle/${id}`).then(ok);
 export const addConsumable          = (d)        => post('/api/consumables', d);
 export const deleteConsumable       = (id)       => fetch(`/api/consumables/${id}`, { method: 'DELETE' }).then(ok);
+export const deleteRepair           = (id)       => fetch(`/api/repairs/${id}`,     { method: 'DELETE' }).then(ok);
 export const getConsumableStats     = (from, to, names) => {
   const params = new URLSearchParams({ from, to });
   if (names && names.length > 0) params.set('names', names.join(','));

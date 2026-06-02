@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { getReservations, updateReservationStatus } from '../api';
 
 const STATUS_LABELS = {
@@ -14,6 +14,7 @@ const FILTERS = [
   { value: 'requested',   label: '요청' },
   { value: 'in_progress', label: '수리중' },
   { value: 'completed',   label: '완료' },
+  { value: 'cancelled',   label: '취소' },
 ];
 
 function fmtDatetime(str) {
@@ -23,8 +24,9 @@ function fmtDatetime(str) {
 }
 
 export default function Reservations() {
+  const location = useLocation();
   const [list, setList]         = useState([]);
-  const [filter, setFilter]     = useState('requested');
+  const [filter, setFilter]     = useState(location.state?.filter || 'requested');
   const [loading, setLoading]   = useState(true);
   const [updating, setUpdating] = useState(null);
   const navigate = useNavigate();
@@ -178,7 +180,15 @@ export default function Reservations() {
                           </button>
                         </>}
 
-                        {/* completed / cancelled: 액션 없음 */}
+                        {/* completed + visit_id 있음: [추가 수리] */}
+                        {r.status === 'completed' && r.visit_id && (
+                          <button className="btn btn-ghost"
+                            style={{ padding: '5px 10px', fontSize: 12, color: '#2563eb' }}
+                            disabled={busy}
+                            onClick={() => navigate(`/repairs/start/${r.motorcycle_id}?extra=1`)}>
+                            ✏️ 추가 수리
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

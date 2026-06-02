@@ -49,6 +49,22 @@
   - X축 라벨 단위별 포맷 (YYYY-MM / MM/DD)
   - 데이터 포인트 많을 때 점 숨김, 기존 필터·CSV 연동 유지
 
+### 추가 작업 (2026-06-02) — UX 개선 3종
+- **[1] QR 목록 행 클릭 → 오토바이 상세 이동** (QrCodes.jsx)
+  - 연결된 QR 행 클릭 시 `/motorcycles/:id`로 이동 (cursor: pointer)
+  - 미연결 QR 행은 클릭 비활성, opacity 0.55로 시각적 표시 (cursor: default)
+- **[2] 수리 저장 후 이동 경로 분기** (RepairStart.jsx)
+  - reservation_id 있음: 저장 후 `/reservations` + state `{ filter: 'in_progress' }` → 수리중 탭
+  - reservation_id 없음: 저장 후 `/motorcycles` (오토바이 목록)
+  - isExtra 모드(`?extra=1`): 추가 수리 입력임을 알리는 노란 배너 표시 (차량 정보 포함)
+  - Reservations.jsx: `useLocation().state?.filter`로 초기 탭 지정 수신
+- **[3] 완료 예약 추가 수리 + 방문이력 항목 삭제** (Reservations.jsx, MotorcycleDetail.jsx, api.js)
+  - Reservations.jsx: 완료 + visit_id 있는 예약에 [✏️ 추가 수리] 버튼 → `/repairs/start/:moto_id?extra=1`
+  - api.js: `deleteRepair(id)` 추가 (DELETE /api/repairs/:id, 이미 백엔드에 존재)
+  - MotorcycleDetail.jsx: VisitCard에 수리항목/소모품별 [삭제] 버튼 추가
+    - `window.confirm` 확인 후 삭제, 삭제 후 자동 페이지 리로드 → 누적 수리비 즉시 반영
+  - FILTERS에 '취소' 탭 추가
+
 ---
 
 ## 1단계: DB 스키마

@@ -8,6 +8,7 @@ export default function RepairStart() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const reservationId = searchParams.get('reservation_id') ? Number(searchParams.get('reservation_id')) : null;
+  const isExtra = searchParams.get('extra') === '1';
   const navigate = useNavigate();
 
   const [moto, setMoto]             = useState(null);
@@ -62,7 +63,11 @@ export default function RepairStart() {
           memo: c.memo || null,
         })),
       });
-      navigate(`/motorcycles/${id}`);
+      if (reservationId) {
+        navigate('/reservations', { state: { filter: 'in_progress' } });
+      } else {
+        navigate('/motorcycles');
+      }
     } catch (err) {
       setError(err?.error || '저장에 실패했습니다.');
     } finally {
@@ -82,7 +87,7 @@ export default function RepairStart() {
 
       <div className="page-header">
         <div>
-          <h1 className="page-title">수리 시작</h1>
+          <h1 className="page-title">{isExtra ? '추가 수리 입력' : '수리 시작'}</h1>
           {moto && <p className="page-sub">{moto.license_plate} · {moto.model_name} · {moto.owner_name}</p>}
           {reservationId && (
             <p className="page-sub" style={{ color: '#2563eb', fontWeight: 600 }}>
@@ -91,6 +96,19 @@ export default function RepairStart() {
           )}
         </div>
       </div>
+
+      {isExtra && (
+        <div style={{
+          background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10,
+          padding: '12px 16px', marginBottom: 20, fontSize: 14, color: '#92400e', lineHeight: 1.6,
+        }}>
+          ✏️ <strong>추가 수리 입력</strong> — 이전 방문에서 빠뜨린 항목을 <strong>새 방문</strong>으로 추가 기록합니다.
+          {moto && <> 차량: <strong>{moto.license_plate}</strong> ({moto.owner_name})</>}
+          <div style={{ marginTop: 4, fontSize: 13, color: '#a16207' }}>
+            기존 수리 내역은 변경되지 않으며, 저장하면 이 차량에 새 방문 이력이 추가됩니다.
+          </div>
+        </div>
+      )}
 
       {error && <div className="alert alert-error" style={{ marginBottom: 16 }}>{error}</div>}
 

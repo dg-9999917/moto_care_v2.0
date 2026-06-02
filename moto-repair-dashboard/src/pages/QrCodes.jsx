@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { createQrBatch, getQrCodes, getServerInfo } from '../api';
 
@@ -16,6 +17,7 @@ export default function QrCodes() {
   const [genLoading, setGenLoading] = useState(false);
   const [genError, setGenError] = useState(null);
   const [serverIp, setServerIp] = useState(window.location.hostname || 'localhost');
+  const navigate = useNavigate();
 
   // 목록
   const [allQrs, setAllQrs]       = useState([]);
@@ -203,7 +205,14 @@ export default function QrCodes() {
               </thead>
               <tbody>
                 {paged.map(qr => (
-                  <tr key={qr.id}>
+                  <tr
+                    key={qr.id}
+                    onClick={qr.motorcycle_id ? () => navigate(`/motorcycles/${qr.motorcycle_id}`) : undefined}
+                    style={{
+                      cursor: qr.motorcycle_id ? 'pointer' : 'default',
+                      opacity: qr.motorcycle_id ? 1 : 0.55,
+                    }}
+                  >
                     <td>
                       <span className="id-badge" style={{ fontFamily: 'monospace' }}>#{qr.id}</span>
                     </td>

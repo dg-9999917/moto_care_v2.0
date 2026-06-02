@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
-import { getMotorcycleHistory, linkQr, unlinkQr, getServerInfo } from '../api';
+import { getMotorcycleHistory, linkQr, unlinkQr, getServerInfo, deleteRepair, deleteConsumable } from '../api';
 
 const krw = (n) => '₩' + n.toLocaleString('ko-KR');
 const km  = (n) => n != null ? n.toLocaleString('ko-KR') + ' km' : '-';
@@ -12,7 +12,7 @@ function fmtDatetime(str) {
   return time ? `${date} ${time.slice(0, 5)}` : date;
 }
 
-function VisitCard({ visit }) {
+function VisitCard({ visit, onDeleteRepair, onDeleteConsumable }) {
   const total = (visit.repairs || []).reduce((s, r) => s + r.cost, 0);
   return (
     <div className="visit-card">
@@ -30,9 +30,22 @@ function VisitCard({ visit }) {
         ) : (
           <>
             {visit.repairs.map(r => (
-              <div key={r.id} className="repair-row">
+              <div key={r.id} className="repair-row" style={{ alignItems: 'center' }}>
                 <span>{r.repair_item}</span>
-                <span className="repair-cost">{krw(r.cost)}</span>
+                <span className="repair-cost" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  {krw(r.cost)}
+                  <button
+                    className="btn btn-ghost"
+                    style={{ padding: '2px 8px', fontSize: 11, color: '#dc2626', lineHeight: 1.4 }}
+                    onClick={() => {
+                      if (window.confirm(`"${r.repair_item}" 항목을 삭제하시겠습니까?`)) {
+                        onDeleteRepair(r.id);
+                      }
+                    }}
+                  >
+                    삭제
+                  </button>
+                </span>
               </div>
             ))}
             <div className="repair-total">
@@ -44,10 +57,21 @@ function VisitCard({ visit }) {
         {(visit.consumables || []).length > 0 && (
           <div style={{ marginTop: 10, borderTop: '1px solid #f1f5f9', paddingTop: 8 }}>
             {visit.consumables.map(c => (
-              <div key={c.id} style={{ display: 'flex', gap: 8, fontSize: 13, color: '#64748b', marginBottom: 2 }}>
-                <span>🔩 {c.consumable_name}</span>
+              <div key={c.id} style={{ display: 'flex', gap: 8, fontSize: 13, color: '#64748b', marginBottom: 4, alignItems: 'center' }}>
+                <span style={{ flex: 1 }}>🔩 {c.consumable_name}</span>
                 <span>{c.replaced_at}</span>
                 <span>{km(c.mileage_at_replacement)}</span>
+                <button
+                  className="btn btn-ghost"
+                  style={{ padding: '2px 8px', fontSize: 11, color: '#dc2626', lineHeight: 1.4 }}
+                  onClick={() => {
+                    if (window.confirm(`"${c.consumable_name}" 소모품을 삭제하시겠습니까?`)) {
+                      onDeleteConsumable(c.id);
+                    }
+                  }}
+                >
+                  삭제
+                </button>
               </div>
             ))}
           </div>
@@ -229,6 +253,14 @@ export default function MotorcycleDetail() {
       .finally(() => setLoading(false));
   };
 
+  const handleDeleteRepair = (repairId) => {
+    deleteRepair(repairId).then(load).catch(() => alert('삭제에 실패했습니다.'));
+  };
+
+  const handleDeleteConsumable = (consumableId) => {
+    deleteConsumable(consumableId).then(load).catch(() => alert('삭제에 실패했습니다.'));
+  };
+
   useEffect(load, [id]);
 
   if (loading) return <div className="loading"><div className="spinner" /><p>불러오는 중...</p></div>;
@@ -318,7 +350,14 @@ export default function MotorcycleDetail() {
       {visits.length === 0 ? (
         <div className="empty" style={{ padding: 24 }}>방문 기록이 없습니다.</div>
       ) : (
-        visits.map(v => <VisitCard key={v.id} visit={v} />)
+        visits.map(v => (
+          <VisitCard
+            key={v.id}
+            visit={v}
+            onDeleteRepair={handleDeleteRepair}
+            onDeleteConsumable={handleDeleteConsumable}
+          />
+        ))
       )}
     </div>
   );
