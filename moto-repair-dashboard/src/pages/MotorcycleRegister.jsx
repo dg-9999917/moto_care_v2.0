@@ -1,13 +1,100 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { registerMotorcycle } from '../api';
+import { registerMotorcycle, getQrCodes, linkQr } from '../api';
 
 const INITIAL = { license_plate: '', model_name: '', owner_name: '', contact: '', memo: '' };
 
+function QrPicker({ value, onChange, disabled }) {
+  const [open, setOpen]         = useState(false);
+  const [list, setList]         = useState([]);
+  const [fetching, setFetching] = useState(false);
+  const wrapRef = useRef(null);
+
+  const openDropdown = () => {
+    setFetching(true);
+    getQrCodes(0)
+      .then(data => setList(data))
+      .catch(() => setList([]))
+      .finally(() => setFetching(false));
+    setOpen(true);
+  };
+
+  useEffect(() => {
+    const handler = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const filtered = value ? list.filter(q => String(q.id).startsWith(value)) : list;
+  const shown    = filtered.slice(0, 5);
+  const extra    = filtered.length - 5;
+
+  return (
+    <div ref={wrapRef} style={{ position: 'relative' }}>
+      <input
+        className="form-input"
+        type="number"
+        min="1"
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        onFocus={openDropdown}
+        placeholder="클릭해서 목록 선택 또는 ID 직접 입력"
+        disabled={disabled}
+      />
+      {open && (
+        <div style={{
+          position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0,
+          background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8,
+          boxShadow: '0 4px 20px rgba(0,0,0,.12)', zIndex: 200,
+          maxHeight: 220, overflowY: 'auto',
+        }}>
+          {fetching ? (
+            <div style={{ padding: '12px 16px', fontSize: 13, color: '#64748b' }}>불러오는 중...</div>
+          ) : list.length === 0 ? (
+            <div style={{ padding: '14px 16px', fontSize: 13, color: '#94a3b8', lineHeight: 1.7 }}>
+              발급된 미연결 QR이 없습니다.<br />
+              QR 발급 메뉴에서 만들 수 있어요.
+            </div>
+          ) : shown.length === 0 ? (
+            <div style={{ padding: '12px 16px', fontSize: 13, color: '#94a3b8' }}>일치하는 QR 없음</div>
+          ) : (
+            <>
+              {shown.map(q => (
+                <div key={q.id}
+                  onMouseDown={e => { e.preventDefault(); onChange(String(q.id)); setOpen(false); }}
+                  style={{
+                    padding: '10px 16px', cursor: 'pointer', fontSize: 14,
+                    borderBottom: '1px solid #f8fafc',
+                    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                  onMouseLeave={e => e.currentTarget.style.background = ''}
+                >
+                  <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>QR #{q.id}</span>
+                  <span style={{ fontSize: 12, color: '#94a3b8' }}>발급 {q.created_at?.slice(0, 10)}</span>
+                </div>
+              ))}
+              {extra > 0 && (
+                <div style={{ padding: '8px 16px', fontSize: 12, color: '#94a3b8', textAlign: 'center' }}>
+                  외 {extra}개 더 있음 — ID 입력으로 좁혀보세요
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function MotorcycleRegister() {
   const [form, setForm]       = useState(INITIAL);
+  const [qrId, setQrId]       = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState(null);
+  const [qrWarn, setQrWarn]   = useState(null);
   const [success, setSuccess] = useState(false);
   const navigate = useNavigate();
 
@@ -18,8 +105,24 @@ export default function MotorcycleRegister() {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setQrWarn(null);
     try {
       const moto = await registerMotorcycle(form);
+
+      if (qrId) {
+        try {
+          await linkQr(Number(qrId), moto.id);
+        } catch (linkErr) {
+          setQrWarn(
+            linkErr?.error === '이미 연결된 QR입니다.'
+              ? `차량은 등록되었지만 QR #${qrId}은 이미 다른 차량에 연결되어 있습니다. 상세 화면에서 다시 연결하세요.`
+              : `차량은 등록되었지만 QR 연결에 실패했습니다. 상세 화면에서 다시 연결하세요.`
+          );
+          setTimeout(() => navigate(`/motorcycles/${moto.id}`), 3000);
+          return;
+        }
+      }
+
       setSuccess(true);
       setTimeout(() => navigate(`/motorcycles/${moto.id}`), 1500);
     } catch (err) {
@@ -42,6 +145,12 @@ export default function MotorcycleRegister() {
         {success && (
           <div className="alert alert-success">
             등록 완료! 상세 페이지로 이동합니다...
+          </div>
+        )}
+        {qrWarn && (
+          <div className="alert" style={{ background: '#fffbeb', border: '1px solid #fde68a',
+            color: '#92400e', borderRadius: 8, padding: '12px 16px', marginBottom: 12 }}>
+            ⚠️ {qrWarn}
           </div>
         )}
         {error && <div className="alert alert-error">{error}</div>}
@@ -115,8 +224,27 @@ export default function MotorcycleRegister() {
             />
           </div>
 
-          <div className="form-actions">
-            <button type="submit" className="btn btn-primary" disabled={loading || success}>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label">
+              연결할 QR{' '}
+              <span style={{ color: 'var(--text-muted)', fontWeight: 400, fontSize: 12 }}>(선택)</span>
+            </label>
+            <QrPicker value={qrId} onChange={setQrId} disabled={loading || success || !!qrWarn} />
+            {qrId && !success && !qrWarn && (
+              <div style={{ marginTop: 6, fontSize: 13, color: '#2563eb', display: 'flex',
+                alignItems: 'center', gap: 6 }}>
+                ✓ QR #{qrId} 선택됨
+                <button type="button" onClick={() => setQrId('')}
+                  style={{ background: 'none', border: 'none', color: '#94a3b8',
+                    cursor: 'pointer', fontSize: 12, padding: '0 2px' }}>
+                  ✕ 취소
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="form-actions" style={{ marginTop: 20 }}>
+            <button type="submit" className="btn btn-primary" disabled={loading || success || !!qrWarn}>
               {loading ? '등록 중...' : '등록하기'}
             </button>
             <button

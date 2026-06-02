@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
-import { getMotorcycleHistory, linkQr, unlinkQr, getServerInfo, deleteRepair, deleteConsumable } from '../api';
+import { getMotorcycleHistory, linkQr, unlinkQr, getQrCodes, getServerInfo, deleteRepair, deleteConsumable } from '../api';
 
 const krw = (n) => '₩' + n.toLocaleString('ko-KR');
 const km  = (n) => n != null ? n.toLocaleString('ko-KR') + ' km' : '-';
@@ -77,6 +77,88 @@ function VisitCard({ visit, onDeleteRepair, onDeleteConsumable }) {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function QrPickerInput({ value, onChange, disabled }) {
+  const [open, setOpen]         = useState(false);
+  const [list, setList]         = useState([]);
+  const [fetching, setFetching] = useState(false);
+  const wrapRef = useRef(null);
+
+  const openDropdown = () => {
+    setFetching(true);
+    getQrCodes(0)
+      .then(data => setList(data))
+      .catch(() => setList([]))
+      .finally(() => setFetching(false));
+    setOpen(true);
+  };
+
+  useEffect(() => {
+    const handler = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const filtered = value ? list.filter(q => String(q.id).startsWith(value)) : list;
+  const shown    = filtered.slice(0, 5);
+  const extra    = filtered.length - 5;
+
+  return (
+    <div ref={wrapRef} style={{ position: 'relative', flex: 1 }}>
+      <input className="form-input" style={{ fontSize: 14, width: '100%' }}
+        type="number" min="1" value={value}
+        onChange={e => onChange(e.target.value)}
+        onFocus={openDropdown}
+        placeholder="클릭해서 목록 선택 또는 ID 직접 입력"
+        disabled={disabled}
+      />
+      {open && (
+        <div style={{
+          position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0,
+          background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8,
+          boxShadow: '0 4px 20px rgba(0,0,0,.12)', zIndex: 200,
+          maxHeight: 220, overflowY: 'auto',
+        }}>
+          {fetching ? (
+            <div style={{ padding: '12px 16px', fontSize: 13, color: '#64748b' }}>불러오는 중...</div>
+          ) : list.length === 0 ? (
+            <div style={{ padding: '14px 16px', fontSize: 13, color: '#94a3b8', lineHeight: 1.7 }}>
+              발급된 미연결 QR이 없습니다.<br />
+              QR 발급 메뉴에서 만들 수 있어요.
+            </div>
+          ) : shown.length === 0 ? (
+            <div style={{ padding: '12px 16px', fontSize: 13, color: '#94a3b8' }}>일치하는 QR 없음</div>
+          ) : (
+            <>
+              {shown.map(q => (
+                <div key={q.id}
+                  onMouseDown={e => { e.preventDefault(); onChange(String(q.id)); setOpen(false); }}
+                  style={{
+                    padding: '10px 16px', cursor: 'pointer', fontSize: 14,
+                    borderBottom: '1px solid #f8fafc',
+                    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                  onMouseLeave={e => e.currentTarget.style.background = ''}
+                >
+                  <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>QR #{q.id}</span>
+                  <span style={{ fontSize: 12, color: '#94a3b8' }}>발급 {q.created_at?.slice(0, 10)}</span>
+                </div>
+              ))}
+              {extra > 0 && (
+                <div style={{ padding: '8px 16px', fontSize: 12, color: '#94a3b8', textAlign: 'center' }}>
+                  외 {extra}개 더 있음 — ID 입력으로 좁혀보세요
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -168,7 +250,6 @@ function QrSection({ motorcycleId, licensePlate, qrCodes, onRefresh }) {
         <div style={{ marginBottom: 12 }}>
           {qrCodes.map(q => (
             <div key={q.id} style={{ padding: '12px 0', borderBottom: '1px solid #f1f5f9' }}>
-              {/* 상단 행: QR ID / 연결일 / 해제 버튼 */}
               <div style={{ display: 'flex', justifyContent: 'space-between',
                 alignItems: 'center', marginBottom: 10 }}>
                 <span style={{ fontFamily: 'monospace', fontWeight: 600, fontSize: 14 }}>
@@ -183,7 +264,6 @@ function QrSection({ motorcycleId, licensePlate, qrCodes, onRefresh }) {
                   {unlinking === q.id ? '...' : '연결 해제'}
                 </button>
               </div>
-              {/* QR 이미지 + URL + 다운로드/인쇄 */}
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16 }}>
                 {qrImages[q.id] ? (
                   <img src={qrImages[q.id]} alt={`QR #${q.id}`}
@@ -201,20 +281,14 @@ function QrSection({ motorcycleId, licensePlate, qrCodes, onRefresh }) {
                     {`http://${serverIp}:3000/qr/${q.id}`}
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    <button
-                      className="btn btn-ghost"
-                      style={{ fontSize: 12, padding: '4px 10px' }}
+                    <button className="btn btn-ghost" style={{ fontSize: 12, padding: '4px 10px' }}
                       disabled={!qrImages[q.id]}
-                      onClick={() => handleDownload(q.id, qrImages[q.id])}
-                    >
+                      onClick={() => handleDownload(q.id, qrImages[q.id])}>
                       ⬇ 다운로드
                     </button>
-                    <button
-                      className="btn btn-ghost"
-                      style={{ fontSize: 12, padding: '4px 10px' }}
+                    <button className="btn btn-ghost" style={{ fontSize: 12, padding: '4px 10px' }}
                       disabled={!qrImages[q.id]}
-                      onClick={() => handlePrint(q.id, qrImages[q.id])}
-                    >
+                      onClick={() => handlePrint(q.id, qrImages[q.id])}>
                       🖨 인쇄
                     </button>
                   </div>
@@ -224,12 +298,15 @@ function QrSection({ motorcycleId, licensePlate, qrCodes, onRefresh }) {
           ))}
         </div>
       )}
-      {linkErr && <div style={{ color: '#dc2626', fontSize: 13, marginBottom: 8 }}>{linkErr}</div>}
+      {linkErr && (
+        <div style={{ color: '#dc2626', fontSize: 13, marginBottom: 8,
+          background: '#fef2f2', borderRadius: 6, padding: '8px 12px' }}>
+          {linkErr}
+        </div>
+      )}
       <form onSubmit={handleLink} style={{ display: 'flex', gap: 8 }}>
-        <input className="form-input" style={{ flex: 1, fontSize: 14 }}
-          value={qrInput} onChange={e => setQrInput(e.target.value)}
-          placeholder="연결할 QR ID (숫자)" type="number" min="1" disabled={linking} />
-        <button type="submit" className="btn btn-primary" style={{ fontSize: 13 }}
+        <QrPickerInput value={qrInput} onChange={setQrInput} disabled={linking} />
+        <button type="submit" className="btn btn-primary" style={{ fontSize: 13, flexShrink: 0 }}
           disabled={linking || !qrInput.trim()}>
           {linking ? '연결 중...' : 'QR 연결'}
         </button>
