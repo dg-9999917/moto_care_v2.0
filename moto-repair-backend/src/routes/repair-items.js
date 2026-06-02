@@ -26,13 +26,22 @@ router.post('/', (req, res) => {
   }
 });
 
-// DELETE /:id — 소프트 삭제 (active=0)
+// PATCH /:id/toggle — 활성/비활성 전환
+router.patch('/:id/toggle', (req, res) => {
+  const item = db.prepare('SELECT * FROM repair_items WHERE id = ?').get([req.params.id]);
+  if (!item) return res.status(404).json({ error: '항목을 찾을 수 없습니다.' });
+
+  db.prepare('UPDATE repair_items SET active = ? WHERE id = ?').run([item.active ? 0 : 1, req.params.id]);
+  res.json(db.prepare('SELECT * FROM repair_items WHERE id = ?').get([req.params.id]));
+});
+
+// DELETE /:id — 완전 삭제 (DB에서 행 제거)
 router.delete('/:id', (req, res) => {
   const item = db.prepare('SELECT * FROM repair_items WHERE id = ?').get([req.params.id]);
   if (!item) return res.status(404).json({ error: '항목을 찾을 수 없습니다.' });
 
-  db.prepare('UPDATE repair_items SET active = 0 WHERE id = ?').run([req.params.id]);
-  res.json({ message: '비활성화되었습니다.' });
+  db.prepare('DELETE FROM repair_items WHERE id = ?').run([req.params.id]);
+  res.json({ message: '삭제되었습니다.' });
 });
 
 module.exports = router;

@@ -109,6 +109,9 @@ export default function Layout({ children }) {
           <NavLink to="/consumables" end className={navCls}>
             <span className="nav-icon">📊</span> 소모품 현황
           </NavLink>
+          <NavLink to="/repairs-report" className={navCls}>
+            <span className="nav-icon">📋</span> 수리 상세 내역
+          </NavLink>
           <NavLink to="/qr-codes" className={navCls}>
             <span className="nav-icon">🏷</span> QR 발급
           </NavLink>

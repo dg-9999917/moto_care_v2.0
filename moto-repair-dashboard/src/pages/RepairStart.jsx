@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { getMotorcycle, getRepairItems, createVisitFull } from '../api';
+import { getMotorcycle, getRepairItems, getVisitsByMotorcycle, createVisitFull } from '../api';
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
 
@@ -22,8 +22,19 @@ export default function RepairStart() {
   const [error, setError]           = useState(null);
 
   useEffect(() => {
-    Promise.all([getMotorcycle(id), getRepairItems()])
-      .then(([m, items]) => { setMoto(m); setRepairItems(items); })
+    const fetches = [getMotorcycle(id), getRepairItems()];
+    if (isExtra) fetches.push(getVisitsByMotorcycle(id));
+
+    Promise.all(fetches)
+      .then(([m, items, visits]) => {
+        setMoto(m);
+        setRepairItems(items);
+        if (isExtra) {
+          const lastVisit = visits?.[0];
+          if (lastVisit?.mileage != null) setMileage(String(lastVisit.mileage));
+          setMemo('추가 수리');
+        }
+      })
       .catch(() => setError('데이터를 불러오지 못했습니다.'))
       .finally(() => setLoading(false));
   }, [id]);

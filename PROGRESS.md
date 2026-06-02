@@ -49,6 +49,29 @@
   - X축 라벨 단위별 포맷 (YYYY-MM / MM/DD)
   - 데이터 포인트 많을 때 점 숨김, 기존 필터·CSV 연동 유지
 
+### 추가 작업 (2026-06-03) — 3종 기능 추가
+- **[1] 추가 수리 폼 기본값** (RepairStart.jsx, api.js)
+  - `?extra=1` 모드 진입 시 해당 오토바이의 가장 최근 visit 주행거리를 기본값으로 채움
+  - 메모 입력칸 기본값: "추가 수리" (직원 수정 가능)
+  - 수리항목/소모품 행은 빈 상태 유지
+  - api.js: `getVisitsByMotorcycle(id)` 추가
+
+- **[2] 시스템 설정 마스터 — 토글 + 진짜 삭제** (Settings.jsx, repair-items.js, reservation-items.js, api.js)
+  - 백엔드: `PATCH /:id/toggle` 추가 (active 0↔1 전환), `DELETE /:id` → 행 완전 삭제로 변경
+  - 프론트: 상태 칸을 ON/OFF 토글 버튼으로 교체 (초록=활성, 회색=비활성, 즉시 반영)
+  - [삭제] 버튼: window.confirm 경고 후 DB에서 완전히 제거 → 목록에서 즉시 제거
+  - **테스트 결과**: 삭제 후 같은 이름 재추가 → UNIQUE 충돌 없이 성공 ✅
+  - api.js: `toggleRepairItem(id)`, `toggleReservationItem(id)` 추가
+
+- **[3] 수리 상세 내역 메뉴 신설** (RepairsReport.jsx, repairs.js, Layout.jsx, App.jsx, api.js)
+  - 사이드바: 소모품 현황 바로 아래 "📋 수리 상세 내역" → `/repairs-report`
+  - 기간 프리셋: [1주일][1달][3달][1년] + 직접 날짜 범위
+  - 테이블: 날짜/번호판/모델/소유자/연락처/주행거리/수리항목/금액/메모 (항목 단위 1행)
+  - 하단 합계: 총 수리 건수(distinct visit), 총 금액 합계
+  - CSV 다운로드: UTF-8 BOM 포함, 큰따옴표 이스케이프 처리
+  - 백엔드: `GET /api/repairs/report?from&to`, `GET /api/repairs/report/export?from&to`
+  - api.js: `getRepairsReport(from, to)`, `getRepairsReportExport(from, to)` 추가
+
 ### 추가 작업 (2026-06-02) — UX 개선 3종
 - **[1] QR 목록 행 클릭 → 오토바이 상세 이동** (QrCodes.jsx)
   - 연결된 QR 행 클릭 시 `/motorcycles/:id`로 이동 (cursor: pointer)

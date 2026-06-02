@@ -51,15 +51,24 @@ export const updateReservationStatus  = (id, status) => fetch(`/api/reservations
 // 수리 통합 저장
 export const createVisitFull = (d) => post('/api/visits/full', d);
 
+// 방문
+export const getVisitsByMotorcycle = (id) => fetch(`/api/visits/motorcycle/${id}`).then(ok);
+
 // 수리항목 마스터
 export const getRepairItems    = (all)  => fetch(`/api/repair-items${all ? '?all=1' : ''}`).then(ok);
 export const addRepairItem     = (name) => post('/api/repair-items', { name });
 export const deleteRepairItem  = (id)   => fetch(`/api/repair-items/${id}`, { method: 'DELETE' }).then(ok);
+export const toggleRepairItem  = (id)   => fetch(`/api/repair-items/${id}/toggle`, { method: 'PATCH' }).then(ok);
 
 // 예약항목 마스터
 export const getReservationItems    = (all)  => fetch(`/api/reservation-items${all ? '?all=1' : ''}`).then(ok);
 export const addReservationItem     = (name) => post('/api/reservation-items', { name });
 export const deleteReservationItem  = (id)   => fetch(`/api/reservation-items/${id}`, { method: 'DELETE' }).then(ok);
+export const toggleReservationItem  = (id)   => fetch(`/api/reservation-items/${id}/toggle`, { method: 'PATCH' }).then(ok);
+
+// 수리 상세 내역 리포트
+export const getRepairsReport       = (from, to) => fetch(`/api/repairs/report?from=${from}&to=${to}`).then(ok);
+export const getRepairsReportExport = (from, to) => fetch(`/api/repairs/report/export?from=${from}&to=${to}`);
 
 // 서버 정보
 export const getServerInfo = () => fetch('/api/server-info').then(ok);

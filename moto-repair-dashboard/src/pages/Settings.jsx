@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import {
-  getRepairItems, addRepairItem, deleteRepairItem,
-  getReservationItems, addReservationItem, deleteReservationItem,
+  getRepairItems, addRepairItem, deleteRepairItem, toggleRepairItem,
+  getReservationItems, addReservationItem, deleteReservationItem, toggleReservationItem,
 } from '../api';
 
-function MasterList({ title, items, loading, error, onAdd, onDelete, deleting }) {
+function MasterList({ title, items, loading, error, onAdd, onToggle, onDelete, toggling, deleting }) {
   const [newName, setNewName] = useState('');
   const [adding, setAdding]   = useState(false);
   const [addErr, setAddErr]   = useState(null);
@@ -39,7 +39,7 @@ function MasterList({ title, items, loading, error, onAdd, onDelete, deleting })
             <thead>
               <tr>
                 <th>항목명</th>
-                <th style={{ width: 80 }}>상태</th>
+                <th style={{ width: 100 }}>상태</th>
                 <th style={{ width: 80 }}></th>
               </tr>
             </thead>
@@ -49,21 +49,34 @@ function MasterList({ title, items, loading, error, onAdd, onDelete, deleting })
                   항목 없음
                 </td></tr>
               ) : items.map(item => (
-                <tr key={item.id} style={{ opacity: item.active ? 1 : 0.45 }}>
+                <tr key={item.id} style={{ opacity: item.active ? 1 : 0.55 }}>
                   <td>{item.name}</td>
                   <td>
-                    <span className={`badge ${item.active ? 'badge-green' : 'badge-gray'}`}>
-                      {item.active ? '활성' : '비활성'}
-                    </span>
+                    <button
+                      onClick={() => onToggle(item.id)}
+                      disabled={toggling === item.id}
+                      style={{
+                        padding: '4px 12px',
+                        fontSize: 12,
+                        fontWeight: 600,
+                        borderRadius: 20,
+                        border: 'none',
+                        cursor: toggling === item.id ? 'default' : 'pointer',
+                        background: item.active ? '#22c55e' : '#94a3b8',
+                        color: '#fff',
+                        transition: 'background 0.15s',
+                        minWidth: 52,
+                      }}
+                    >
+                      {toggling === item.id ? '...' : (item.active ? 'ON' : 'OFF')}
+                    </button>
                   </td>
                   <td>
-                    {item.active ? (
-                      <button className="btn btn-danger" style={{ padding: '4px 10px', fontSize: 12 }}
-                        disabled={deleting === item.id}
-                        onClick={() => onDelete(item.id)}>
-                        {deleting === item.id ? '...' : '삭제'}
-                      </button>
-                    ) : null}
+                    <button className="btn btn-danger" style={{ padding: '4px 10px', fontSize: 12 }}
+                      disabled={deleting === item.id}
+                      onClick={() => onDelete(item.id, item.name)}>
+                      {deleting === item.id ? '...' : '삭제'}
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -90,6 +103,8 @@ export default function Settings() {
   const [loadRv, setLoadRv]   = useState(true);
   const [errR, setErrR]       = useState(null);
   const [errRv, setErrRv]     = useState(null);
+  const [togR, setTogR]       = useState(null);
+  const [togRv, setTogRv]     = useState(null);
   const [delR, setDelR]       = useState(null);
   const [delRv, setDelRv]     = useState(null);
 
@@ -100,22 +115,44 @@ export default function Settings() {
       .then(setReservationItems).catch(() => setErrRv('불러오기 실패')).finally(() => setLoadRv(false));
   }, []);
 
-  const handleAddRepair    = async (name) => { const i = await addRepairItem(name); setRepairItems(p => [...p, i]); };
-  const handleAddReserv    = async (name) => { const i = await addReservationItem(name); setReservationItems(p => [...p, i]); };
+  const handleAddRepair = async (name) => { const i = await addRepairItem(name); setRepairItems(p => [...p, i]); };
+  const handleAddReserv = async (name) => { const i = await addReservationItem(name); setReservationItems(p => [...p, i]); };
 
-  const handleDelRepair = async (id) => {
+  const handleToggleRepair = async (id) => {
+    setTogR(id);
+    try {
+      const updated = await toggleRepairItem(id);
+      setRepairItems(p => p.map(i => i.id === id ? updated : i));
+    } finally { setTogR(null); }
+  };
+
+  const handleToggleReserv = async (id) => {
+    setTogRv(id);
+    try {
+      const updated = await toggleReservationItem(id);
+      setReservationItems(p => p.map(i => i.id === id ? updated : i));
+    } finally { setTogRv(null); }
+  };
+
+  const handleDelRepair = async (id, name) => {
+    if (!window.confirm(
+      `정말 삭제하시겠습니까?\n"${name}"을(를) 드롭다운 목록에서 완전히 제거합니다.\n(이미 기록된 과거 수리/예약 내역은 그대로 유지됩니다)`
+    )) return;
     setDelR(id);
     try {
       await deleteRepairItem(id);
-      setRepairItems(p => p.map(i => i.id === id ? { ...i, active: 0 } : i));
+      setRepairItems(p => p.filter(i => i.id !== id));
     } finally { setDelR(null); }
   };
 
-  const handleDelReserv = async (id) => {
+  const handleDelReserv = async (id, name) => {
+    if (!window.confirm(
+      `정말 삭제하시겠습니까?\n"${name}"을(를) 드롭다운 목록에서 완전히 제거합니다.\n(이미 기록된 과거 수리/예약 내역은 그대로 유지됩니다)`
+    )) return;
     setDelRv(id);
     try {
       await deleteReservationItem(id);
-      setReservationItems(p => p.map(i => i.id === id ? { ...i, active: 0 } : i));
+      setReservationItems(p => p.filter(i => i.id !== id));
     } finally { setDelRv(null); }
   };
 
@@ -131,13 +168,17 @@ export default function Settings() {
       <MasterList
         title="🔧 수리항목 마스터 (직원 드롭다운)"
         items={repairItems} loading={loadR} error={errR}
-        onAdd={handleAddRepair} onDelete={handleDelRepair} deleting={delR}
+        onAdd={handleAddRepair}
+        onToggle={handleToggleRepair} toggling={togR}
+        onDelete={handleDelRepair}   deleting={delR}
       />
 
       <MasterList
         title="📋 예약항목 마스터 (고객 QR 드롭다운)"
         items={reservationItems} loading={loadRv} error={errRv}
-        onAdd={handleAddReserv} onDelete={handleDelReserv} deleting={delRv}
+        onAdd={handleAddReserv}
+        onToggle={handleToggleReserv} toggling={togRv}
+        onDelete={handleDelReserv}   deleting={delRv}
       />
     </div>
   );

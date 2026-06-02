@@ -65,6 +65,78 @@ router.post('/batch', (req, res) => {
   }
 });
 
+// GET /report — 기간별 수리 상세 내역 (항목 단위, repairs JOIN visits JOIN motorcycles)
+router.get('/report', (req, res) => {
+  const { from, to } = req.query;
+  if (!from || !to) return res.status(400).json({ error: 'from, to 날짜가 필요합니다.' });
+
+  const rows = db.prepare(`
+    SELECT
+      v.id         AS visit_id,
+      v.visited_at,
+      v.mileage,
+      v.memo       AS visit_memo,
+      m.license_plate,
+      m.model_name,
+      m.owner_name,
+      m.contact,
+      r.id         AS repair_id,
+      r.repair_item,
+      r.cost
+    FROM visits v
+    JOIN motorcycles m ON v.motorcycle_id = m.id
+    JOIN repairs r ON r.visit_id = v.id
+    WHERE date(v.visited_at) BETWEEN ? AND ?
+    ORDER BY v.visited_at DESC, v.id DESC, r.id ASC
+  `).all([from, to]);
+
+  res.json(rows);
+});
+
+// GET /report/export — CSV 다운로드 (UTF-8 BOM)
+router.get('/report/export', (req, res) => {
+  const { from, to } = req.query;
+  if (!from || !to) return res.status(400).json({ error: 'from, to 날짜가 필요합니다.' });
+
+  const rows = db.prepare(`
+    SELECT
+      v.visited_at,
+      v.mileage,
+      v.memo       AS visit_memo,
+      m.license_plate,
+      m.model_name,
+      m.owner_name,
+      m.contact,
+      r.repair_item,
+      r.cost
+    FROM visits v
+    JOIN motorcycles m ON v.motorcycle_id = m.id
+    JOIN repairs r ON r.visit_id = v.id
+    WHERE date(v.visited_at) BETWEEN ? AND ?
+    ORDER BY v.visited_at DESC, v.id DESC, r.id ASC
+  `).all([from, to]);
+
+  const escape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const header = '날짜,번호판,모델,소유자,연락처,주행거리,수리항목,금액,메모';
+  const lines = rows.map(r => [
+    r.visited_at?.slice(0, 10) || '',
+    r.license_plate,
+    r.model_name,
+    r.owner_name,
+    r.contact,
+    r.mileage ?? '',
+    r.repair_item,
+    r.cost,
+    r.visit_memo || '',
+  ].map(escape).join(','));
+
+  const BOM = '﻿';
+  const csv = BOM + header + '\n' + lines.join('\n');
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="repairs-report-${from}-${to}.csv"`);
+  res.send(csv);
+});
+
 router.get('/visit/:visit_id', (req, res) => {
   const visit = db.prepare('SELECT id FROM visits WHERE id = ?').get([req.params.visit_id]);
   if (!visit) return res.status(404).json({ error: '방문 기록을 찾을 수 없습니다.' });
