@@ -258,10 +258,9 @@ export default function ConsumableSummary() {
         </button>
       </div>
 
-      {/* 그래프 모드 토글 + 집계 단위 표시 */}
+      {/* 그래프 모드 토글 */}
       {searched && !loading && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '12px 0 4px' }}>
-          {/* 일자별/누적 토글 */}
           <div style={{ display: 'flex', background: '#f1f5f9', borderRadius: 8, padding: 3 }}>
             {[
               { key: 'daily',      label: '일자별' },
@@ -280,17 +279,11 @@ export default function ConsumableSummary() {
               </button>
             ))}
           </div>
-          {/* 집계 단위 뱃지 */}
-          {hasData && (
-            <span className="badge badge-gray" style={{ fontSize: 12 }}>
-              {bucketLabel} 집계
-            </span>
-          )}
         </div>
       )}
 
       {/* 차트 */}
-      <div className="chart-wrap">
+      <div className="chart-wrap" style={{ position: 'relative' }}>
         {!searched ? (
           <div className="chart-empty">기간과 소모품을 선택한 뒤 조회 버튼을 누르세요.</div>
         ) : loading ? (
@@ -298,42 +291,50 @@ export default function ConsumableSummary() {
         ) : !hasData ? (
           <div className="chart-empty">선택한 기간에 교체 기록이 없습니다.</div>
         ) : (
-          <ResponsiveContainer width="100%" height={340}>
-            <LineChart data={chartData} margin={{ top: 8, right: 24, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-              <XAxis
-                dataKey="date"
-                tickFormatter={str => fmtTick(str, bucket)}
-                tick={{ fontSize: 12, fill: '#64748b' }}
-                tickLine={false}
-                interval="preserveStartEnd"
-              />
-              <YAxis
-                allowDecimals={false}
-                tick={{ fontSize: 12, fill: '#64748b' }}
-                tickLine={false}
-                axisLine={false}
-                width={36}
-              />
-              <Tooltip
-                contentStyle={{ borderRadius: 8, border: '1px solid #e2e8f0', fontSize: 13 }}
-                labelFormatter={str => `${fmtTick(str, bucket)}${bucket === 'week' ? ' 주' : ''}`}
-                formatter={(value, name) => [
-                  `${value}건${chartMode === 'cumulative' ? ' (누적)' : ''}`,
-                  name,
-                ]}
-              />
-              <Legend wrapperStyle={{ fontSize: 13, paddingTop: 12 }} />
-              {activeNames.map((name, i) => (
-                <Line key={name} type="monotone" dataKey={name}
-                  stroke={LINE_COLORS[i % LINE_COLORS.length]}
-                  strokeWidth={2}
-                  dot={chartData.length <= 60 ? { r: 3 } : false}
-                  activeDot={{ r: 5 }}
+          <>
+            <ResponsiveContainer width="100%" height={340}>
+              <LineChart data={chartData} margin={{ top: 8, right: 24, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                <XAxis
+                  dataKey="date"
+                  tickFormatter={str => fmtTick(str, bucket)}
+                  tick={{ fontSize: 12, fill: '#64748b' }}
+                  tickLine={false}
+                  interval="preserveStartEnd"
                 />
-              ))}
-            </LineChart>
-          </ResponsiveContainer>
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fontSize: 12, fill: '#64748b' }}
+                  tickLine={false}
+                  axisLine={false}
+                  width={36}
+                />
+                <Tooltip
+                  contentStyle={{ borderRadius: 8, border: '1px solid #e2e8f0', fontSize: 13 }}
+                  labelFormatter={str => `${fmtTick(str, bucket)}${bucket === 'week' ? ' 주' : ''}`}
+                  formatter={(value, name) => [
+                    `${value}건${chartMode === 'cumulative' ? ' (누적)' : ''}`,
+                    name,
+                  ]}
+                />
+                <Legend wrapperStyle={{ fontSize: 13, paddingTop: 12 }} />
+                {activeNames.map((name, i) => (
+                  <Line key={name} type="monotone" dataKey={name}
+                    stroke={LINE_COLORS[i % LINE_COLORS.length]}
+                    strokeWidth={2}
+                    dot={chartData.length <= 60 ? { r: 3 } : false}
+                    activeDot={{ r: 5 }}
+                  />
+                ))}
+              </LineChart>
+            </ResponsiveContainer>
+            <div style={{
+              position: 'absolute', bottom: 8, right: 8,
+              fontSize: 11, color: '#cbd5e1', userSelect: 'none',
+            }}>
+              집계 단위: {bucketLabel}
+            </div>
+          </>
         )}
       </div>
 
