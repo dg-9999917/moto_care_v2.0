@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { registerMotorcycle, getQrCodes, linkQr } from '../api';
+import { onPhoneChange, isValidPhone } from '../utils/format';
 
 const INITIAL = { license_plate: '', model_name: '', owner_name: '', contact: '', memo: '' };
 
+// ── QR 피커 ──────────────────────────────────────────────────────────
 function QrPicker({ value, onChange, disabled }) {
   const [open, setOpen]         = useState(false);
   const [list, setList]         = useState([]);
@@ -89,20 +91,53 @@ function QrPicker({ value, onChange, disabled }) {
   );
 }
 
+// ── 필수 검증 ─────────────────────────────────────────────────────────
+function validate(form) {
+  const errs = {};
+  if (!form.license_plate.trim()) errs.license_plate = '필수 항목입니다.';
+  if (!form.model_name.trim())    errs.model_name    = '필수 항목입니다.';
+  if (!form.owner_name.trim())    errs.owner_name    = '필수 항목입니다.';
+  if (!form.contact.trim())       errs.contact       = '필수 항목입니다.';
+  else if (!isValidPhone(form.contact)) errs.contact = '연락처를 정확히 입력해 주세요. (예: 010-1234-5678)';
+  return errs;
+}
+
+// ── 메인 컴포넌트 ────────────────────────────────────────────────────
 export default function MotorcycleRegister() {
-  const [form, setForm]       = useState(INITIAL);
-  const [qrId, setQrId]       = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError]     = useState(null);
-  const [qrWarn, setQrWarn]   = useState(null);
-  const [success, setSuccess] = useState(false);
+  const [form, setForm]         = useState(INITIAL);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [submitted, setSubmitted]     = useState(false);
+  const [qrId, setQrId]         = useState('');
+  const [loading, setLoading]   = useState(false);
+  const [error, setError]       = useState(null);
+  const [qrWarn, setQrWarn]     = useState(null);
+  const [success, setSuccess]   = useState(false);
   const navigate = useNavigate();
 
-  const onChange = (e) =>
-    setForm(f => ({ ...f, [e.target.name]: e.target.value }));
+  const onChange = (e) => {
+    let val = e.target.value;
+    if (e.target.name === 'contact') val = onPhoneChange(val);
+    const next = { ...form, [e.target.name]: val };
+    setForm(next);
+    if (submitted) setFieldErrors(validate(next));
+  };
+
+  const inputStyle = (field) => ({
+    borderColor: submitted && fieldErrors[field] ? '#dc2626' : '',
+  });
+
+  const ErrMsg = ({ field }) =>
+    submitted && fieldErrors[field]
+      ? <p style={{ color: '#dc2626', fontSize: 12, marginTop: 4 }}>{fieldErrors[field]}</p>
+      : null;
 
   const onSubmit = async (e) => {
     e.preventDefault();
+    const errs = validate(form);
+    setFieldErrors(errs);
+    setSubmitted(true);
+    if (Object.keys(errs).length > 0) return;
+
     setLoading(true);
     setError(null);
     setQrWarn(null);
@@ -142,11 +177,7 @@ export default function MotorcycleRegister() {
       </div>
 
       <div className="form-wrap">
-        {success && (
-          <div className="alert alert-success">
-            등록 완료! 상세 페이지로 이동합니다...
-          </div>
-        )}
+        {success && <div className="alert alert-success">등록 완료! 상세 페이지로 이동합니다...</div>}
         {qrWarn && (
           <div className="alert" style={{ background: '#fffbeb', border: '1px solid #fde68a',
             color: '#92400e', borderRadius: 8, padding: '12px 16px', marginBottom: 12 }}>
@@ -155,73 +186,40 @@ export default function MotorcycleRegister() {
         )}
         {error && <div className="alert alert-error">{error}</div>}
 
-        <form onSubmit={onSubmit}>
+        <form onSubmit={onSubmit} noValidate>
           <div className="form-group">
-            <label className="form-label">
-              번호판 <span className="required">*</span>
-            </label>
-            <input
-              className="form-input"
-              name="license_plate"
-              value={form.license_plate}
-              onChange={onChange}
-              placeholder="예: 서울12가3456"
-              required
-            />
+            <label className="form-label">번호판 <span className="required">*</span></label>
+            <input className="form-input" name="license_plate" value={form.license_plate}
+              onChange={onChange} placeholder="예: 서울12가3456" style={inputStyle('license_plate')} />
+            <ErrMsg field="license_plate" />
           </div>
 
           <div className="form-group">
-            <label className="form-label">
-              모델명 <span className="required">*</span>
-            </label>
-            <input
-              className="form-input"
-              name="model_name"
-              value={form.model_name}
-              onChange={onChange}
-              placeholder="예: Honda CB500F"
-              required
-            />
+            <label className="form-label">모델명 <span className="required">*</span></label>
+            <input className="form-input" name="model_name" value={form.model_name}
+              onChange={onChange} placeholder="예: Honda CB500F" style={inputStyle('model_name')} />
+            <ErrMsg field="model_name" />
           </div>
 
           <div className="form-group">
-            <label className="form-label">
-              소유자 이름 <span className="required">*</span>
-            </label>
-            <input
-              className="form-input"
-              name="owner_name"
-              value={form.owner_name}
-              onChange={onChange}
-              placeholder="예: 홍길동"
-              required
-            />
+            <label className="form-label">소유자 이름 <span className="required">*</span></label>
+            <input className="form-input" name="owner_name" value={form.owner_name}
+              onChange={onChange} placeholder="예: 홍길동" style={inputStyle('owner_name')} />
+            <ErrMsg field="owner_name" />
           </div>
 
           <div className="form-group">
-            <label className="form-label">
-              연락처 <span className="required">*</span>
-            </label>
-            <input
-              className="form-input"
-              name="contact"
-              value={form.contact}
-              onChange={onChange}
-              placeholder="예: 010-1234-5678"
-              required
-            />
+            <label className="form-label">연락처 <span className="required">*</span></label>
+            <input className="form-input" name="contact" value={form.contact}
+              onChange={onChange} placeholder="예: 010-1234-5678"
+              inputMode="numeric" style={inputStyle('contact')} />
+            <ErrMsg field="contact" />
           </div>
 
           <div className="form-group">
             <label className="form-label">메모</label>
-            <textarea
-              className="form-input"
-              name="memo"
-              value={form.memo}
-              onChange={onChange}
-              placeholder="특이사항 등 (선택)"
-              rows={2}
-            />
+            <textarea className="form-input" name="memo" value={form.memo}
+              onChange={onChange} placeholder="특이사항 등 (선택)" rows={2} />
           </div>
 
           <div className="form-group" style={{ marginBottom: 0 }}>
@@ -247,11 +245,7 @@ export default function MotorcycleRegister() {
             <button type="submit" className="btn btn-primary" disabled={loading || success || !!qrWarn}>
               {loading ? '등록 중...' : '등록하기'}
             </button>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => navigate('/motorcycles')}
-            >
+            <button type="button" className="btn btn-ghost" onClick={() => navigate('/motorcycles')}>
               취소
             </button>
           </div>

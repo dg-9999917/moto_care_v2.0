@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getMotorcycles, deleteMotorcycle } from '../api';
+import { fmtPhone } from '../utils/format';
 
 function ConfirmDialog({ target, onConfirm, onCancel, deleting }) {
   return (
@@ -165,7 +166,7 @@ export default function MotorcycleList() {
                   </td>
                   <td>{m.model_name}</td>
                   <td>{m.owner_name}</td>
-                  <td style={{ color: '#64748b' }}>{m.contact}</td>
+                  <td style={{ color: '#64748b' }}>{fmtPhone(m.contact)}</td>
                   <td style={{ color: '#94a3b8', fontSize: 13 }}>
                     {m.created_at.slice(0, 10)}
                   </td>

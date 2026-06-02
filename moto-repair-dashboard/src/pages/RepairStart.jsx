@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { getMotorcycle, getRepairItems, getVisitsByMotorcycle, createVisitFull } from '../api';
+import { fmtNum, onNumChange, parseNum } from '../utils/format';
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
 
@@ -11,15 +12,15 @@ export default function RepairStart() {
   const isExtra = searchParams.get('extra') === '1';
   const navigate = useNavigate();
 
-  const [moto, setMoto]             = useState(null);
+  const [moto, setMoto]               = useState(null);
   const [repairItems, setRepairItems] = useState([]);
-  const [mileage, setMileage]       = useState('');
-  const [memo, setMemo]             = useState('');
-  const [repairs, setRepairs]       = useState([{ repair_item: '', cost: '' }]);
+  const [mileage, setMileage]         = useState('');
+  const [memo, setMemo]               = useState('');
+  const [repairs, setRepairs]         = useState([{ repair_item: '', cost: '' }]);
   const [consumables, setConsumables] = useState([]);
-  const [loading, setLoading]       = useState(true);
-  const [saving, setSaving]         = useState(false);
-  const [error, setError]           = useState(null);
+  const [loading, setLoading]         = useState(true);
+  const [saving, setSaving]           = useState(false);
+  const [error, setError]             = useState(null);
 
   useEffect(() => {
     const fetches = [getMotorcycle(id), getRepairItems()];
@@ -31,7 +32,7 @@ export default function RepairStart() {
         setRepairItems(items);
         if (isExtra) {
           const lastVisit = visits?.[0];
-          if (lastVisit?.mileage != null) setMileage(String(lastVisit.mileage));
+          if (lastVisit?.mileage != null) setMileage(fmtNum(lastVisit.mileage));
           setMemo('추가 수리');
         }
       })
@@ -42,13 +43,17 @@ export default function RepairStart() {
   const addRepair    = () => setRepairs(r => [...r, { repair_item: '', cost: '' }]);
   const removeRepair = (i) => setRepairs(r => r.filter((_, j) => j !== i));
   const updateRepair = (i, key, val) =>
-    setRepairs(r => r.map((item, j) => j === i ? { ...item, [key]: val } : item));
+    setRepairs(r => r.map((item, j) =>
+      j === i ? { ...item, [key]: key === 'cost' ? onNumChange(val) : val } : item
+    ));
 
-  const addConsumable    = () =>
+  const addConsumable = () =>
     setConsumables(c => [...c, { consumable_name: '', replaced_at: todayStr(), mileage_at_replacement: '', memo: '' }]);
   const removeConsumable = (i) => setConsumables(c => c.filter((_, j) => j !== i));
   const updateConsumable = (i, key, val) =>
-    setConsumables(c => c.map((item, j) => j === i ? { ...item, [key]: val } : item));
+    setConsumables(c => c.map((item, j) =>
+      j === i ? { ...item, [key]: key === 'mileage_at_replacement' ? onNumChange(val) : val } : item
+    ));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -63,15 +68,18 @@ export default function RepairStart() {
     try {
       await createVisitFull({
         motorcycle_id: Number(id),
-        mileage: mileage ? Number(mileage) : undefined,
-        memo: memo || undefined,
+        mileage:       parseNum(mileage),
+        memo:          memo || undefined,
         reservation_id: reservationId,
-        repairs: validRepairs.map(r => ({ repair_item: r.repair_item, cost: Number(r.cost) })),
+        repairs: validRepairs.map(r => ({
+          repair_item: r.repair_item,
+          cost: parseNum(r.cost) ?? 0,
+        })),
         consumables: validConsumables.map(c => ({
-          consumable_name: c.consumable_name,
-          replaced_at: c.replaced_at,
-          mileage_at_replacement: Number(c.mileage_at_replacement),
-          memo: c.memo || null,
+          consumable_name:        c.consumable_name,
+          replaced_at:            c.replaced_at,
+          mileage_at_replacement: parseNum(c.mileage_at_replacement) ?? 0,
+          memo:                   c.memo || null,
         })),
       });
       if (reservationId) {
@@ -129,8 +137,9 @@ export default function RepairStart() {
           <h3 style={{ fontWeight: 700, marginBottom: 16 }}>방문 정보</h3>
           <div className="form-group">
             <label className="form-label">주행거리 (km)</label>
-            <input className="form-input" type="number" min="0" value={mileage}
-              onChange={e => setMileage(e.target.value)} placeholder="예: 15000" />
+            <input className="form-input" type="text" inputMode="numeric" value={mileage}
+              onChange={e => setMileage(onNumChange(e.target.value))}
+              placeholder="예: 15,000" />
           </div>
           <div className="form-group" style={{ marginBottom: 0 }}>
             <label className="form-label">메모</label>
@@ -156,7 +165,7 @@ export default function RepairStart() {
                   <option key={item.id} value={item.name}>{item.name}</option>
                 ))}
               </select>
-              <input className="form-input" style={{ flex: 1 }} type="number" min="0"
+              <input className="form-input" style={{ flex: 1 }} type="text" inputMode="numeric"
                 value={r.cost} onChange={e => updateRepair(i, 'cost', e.target.value)}
                 placeholder="비용 (원)" />
               <button type="button" className="btn btn-danger"
@@ -194,7 +203,7 @@ export default function RepairStart() {
                 <input className="form-input" style={{ flex: 1 }} type="date"
                   value={c.replaced_at}
                   onChange={e => updateConsumable(i, 'replaced_at', e.target.value)} />
-                <input className="form-input" style={{ flex: 1 }} type="number" min="0"
+                <input className="form-input" style={{ flex: 1 }} type="text" inputMode="numeric"
                   value={c.mileage_at_replacement}
                   onChange={e => updateConsumable(i, 'mileage_at_replacement', e.target.value)}
                   placeholder="교체 주행거리 (km)" />

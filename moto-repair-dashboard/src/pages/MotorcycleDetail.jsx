@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { getMotorcycleHistory, linkQr, unlinkQr, getQrCodes, getServerInfo, deleteRepair, deleteConsumable } from '../api';
+import { fmtPhone } from '../utils/format';
 
 const krw = (n) => '₩' + n.toLocaleString('ko-KR');
 const km  = (n) => n != null ? n.toLocaleString('ko-KR') + ' km' : '-';
@@ -369,7 +370,7 @@ export default function MotorcycleDetail() {
           <div className="info-item"><div className="info-label">소유자</div>
             <div className="info-value">{m.owner_name}</div></div>
           <div className="info-item"><div className="info-label">연락처</div>
-            <div className="info-value">{m.contact}</div></div>
+            <div className="info-value">{fmtPhone(m.contact)}</div></div>
           <div className="info-item"><div className="info-label">총 방문</div>
             <div className="info-value">{visits.length}회</div></div>
           <div className="info-item"><div className="info-label">누적 수리비</div>

@@ -49,6 +49,25 @@
   - X축 라벨 단위별 포맷 (YYYY-MM / MM/DD)
   - 데이터 포인트 많을 때 점 숨김, 기존 필터·CSV 연동 유지
 
+### 추가 작업 (2026-06-03) — 입력 자동 포맷 + 필수 검증
+- **공통 유틸**: `src/utils/format.js` 신규 생성
+  - `fmtPhone(raw)` — 숫자 추출 후 000-0000-0000 포맷 (기존 하이픈 데이터도 정규화)
+  - `onPhoneChange(raw)` — onChange용 (숫자만 허용 후 즉시 포맷)
+  - `isValidPhone(val)` — 하이픈 제거 후 11자리 여부
+  - `fmtNum(val)` — 정수 천 단위 콤마 표시
+  - `onNumChange(raw)` — onChange용 (숫자만 허용 후 콤마 포맷)
+  - `parseNum(val)` — 콤마 제거 → 정수 (저장용, 빈값→undefined)
+- **MotorcycleRegister.jsx**: 연락처 자동 하이픈 + 4개 필드 필수 검증
+  - 필수: 번호판·모델명·소유자·연락처 / 연락처 11자리 형식 검증
+  - submit 시도 후 빈 필드 빨간 테두리 + 필드별 에러 메시지 표시
+  - 수정 시 에러 실시간 갱신 (submitted 후 live validation)
+- **RepairStart.jsx**: 비용·주행거리·소모품주행거리 콤마 포맷
+  - type="number" → type="text" inputMode="numeric" 변경
+  - 저장 시 parseNum()으로 정수 변환 후 전송
+  - isExtra 로드 시 마지막 주행거리도 fmtNum()으로 포맷
+- **MotorcycleList.jsx**: 연락처 표시에 fmtPhone() 적용
+- **MotorcycleDetail.jsx**: 연락처 표시에 fmtPhone() 적용
+
 ### 추가 작업 (2026-06-03) — QR 선택 드롭다운 (등록·상세 화면)
 - **[1] MotorcycleRegister.jsx** — 등록 화면에 QR 선택 추가
   - 메모 아래 "연결할 QR (선택)" 항목 추가
