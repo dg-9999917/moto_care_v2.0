@@ -24,6 +24,10 @@
 - `GET /api/reservations` 기본 동작: 스펙은 `?status=requested` 기본이라고 했으나, 쿼리 파라미터 없으면 전체 반환으로 구현함 (프론트가 명시적으로 필터 전달). 필요 시 기본값을 'requested'로 바꿀 수 있음.
 - `GET /:id/history` consumables: 각 visit에 내장(visit_id 기준). v1에서 standalone으로 입력된 소모품(visit_id=NULL)은 `/api/consumables/motorcycle/:id`로 별도 조회 가능.
 
+### ✅ 최종 완료 (2026-06-02)
+- 1단계(DB), 2단계(백엔드 API), 3단계(프론트엔드) 전 단계 완료
+- 미해결 사항 없음
+
 ---
 
 ## 1단계: DB 스키마
@@ -79,51 +83,51 @@
 
 **motorcycles**
 - [x] `GET /api/motorcycles` — 목록, `?q=` 검색, created_at DESC
-- [ ] `POST /api/motorcycles` — 등록, 번호판 중복 409
-- [ ] `GET /api/motorcycles/:id` — 단건
-- [ ] `GET /api/motorcycles/:id/history` — motorcycle + qr_codes + visits(repairs+consumables) + reservations
-- [ ] `PUT /api/motorcycles/:id` — 부분 수정
-- [ ] `DELETE /api/motorcycles/:id` — 트랜잭션: repairs→consumables→visits→reservations→qr_codes(unlink)→motorcycle
+- [x] `POST /api/motorcycles` — 등록, 번호판 중복 409
+- [x] `GET /api/motorcycles/:id` — 단건
+- [x] `GET /api/motorcycles/:id/history` — motorcycle + qr_codes + visits(repairs+consumables) + reservations
+- [x] `PUT /api/motorcycles/:id` — 부분 수정
+- [x] `DELETE /api/motorcycles/:id` — 트랜잭션: repairs→consumables→visits→reservations→qr_codes(unlink)→motorcycle
 
 **qr-codes**
-- [ ] `POST /api/qr-codes/batch` — 빈 QR N개 생성 `{count}`
-- [ ] `GET /api/qr-codes` — 목록, `?linked=0|1`
-- [ ] `GET /api/qr-codes/:id` — 단건 + 연결 차량
-- [ ] `PATCH /api/qr-codes/:id/link` — `{motorcycle_id}` 연결, 이미 연결된 QR 409
-- [ ] `PATCH /api/qr-codes/:id/unlink` — 연결 해제
-- [ ] `DELETE /api/qr-codes/:id` — QR 폐기
+- [x] `POST /api/qr-codes/batch` — 빈 QR N개 생성 `{count}`
+- [x] `GET /api/qr-codes` — 목록, `?linked=0|1`
+- [x] `GET /api/qr-codes/:id` — 단건 + 연결 차량
+- [x] `PATCH /api/qr-codes/:id/link` — `{motorcycle_id}` 연결, 이미 연결된 QR 409
+- [x] `PATCH /api/qr-codes/:id/unlink` — 연결 해제
+- [x] `DELETE /api/qr-codes/:id` — QR 폐기
 
 **visits**
-- [ ] `POST /api/visits` — 방문 단독 등록
-- [ ] `POST /api/visits/full` — 통합저장 (visit+repairs+consumables, 예약 연결, 트랜잭션)
-- [ ] `GET /api/visits/motorcycle/:mid` — 특정 차 방문 목록
+- [x] `POST /api/visits` — 방문 단독 등록
+- [x] `POST /api/visits/full` — 통합저장 (visit+repairs+consumables, 예약 연결, 트랜잭션)
+- [x] `GET /api/visits/motorcycle/:mid` — 특정 차 방문 목록
 
 **repairs**
-- [ ] `POST /api/repairs/batch` — `{visit_id, items:[{repair_item, cost}]}`
-- [ ] `GET /api/repairs/visit/:vid` — 방문별 수리 목록 + total_cost
+- [x] `POST /api/repairs/batch` — `{visit_id, items:[{repair_item, cost}]}`
+- [x] `GET /api/repairs/visit/:vid` — 방문별 수리 목록 + total_cost
 
 **consumables**
-- [ ] `GET /api/consumables/motorcycle/:mid` — 특정 차 소모품 목록
-- [ ] `GET /api/consumables/summary` — 차량×소모품 최신 1건
-- [ ] `GET /api/consumables/stats` — 기간별 집계 `?from&to&names`
-- [ ] `GET /api/consumables/export` — CSV `?from&to&names`
-- [ ] `PUT /api/consumables/:id` — 수정
-- [ ] `DELETE /api/consumables/:id` — 삭제
+- [x] `GET /api/consumables/motorcycle/:mid` — 특정 차 소모품 목록
+- [x] `GET /api/consumables/summary` — 차량×소모품 최신 1건
+- [x] `GET /api/consumables/stats` — 기간별 집계 `?from&to&names`
+- [x] `GET /api/consumables/export` — CSV `?from&to&names`
+- [x] `PUT /api/consumables/:id` — 수정
+- [x] `DELETE /api/consumables/:id` — 삭제
 
 **reservations**
-- [ ] `POST /api/reservations` — 예약 생성 (고객 QR에서 호출)
-- [ ] `GET /api/reservations` — 목록, `?status=requested` 기본
-- [ ] `PATCH /api/reservations/:id/status` — 상태 변경
+- [x] `POST /api/reservations` — 예약 생성 (고객 QR에서 호출)
+- [x] `GET /api/reservations` — 목록, `?status=requested` 기본
+- [x] `PATCH /api/reservations/:id/status` — 상태 변경
 
 **repair-items / reservation-items**
-- [ ] `GET /api/repair-items` + `GET /api/reservation-items`
-- [ ] `POST /api/repair-items` + `POST /api/reservation-items`
-- [ ] `DELETE /api/repair-items/:id` + `DELETE /api/reservation-items/:id` (소프트)
+- [x] `GET /api/repair-items` + `GET /api/reservation-items`
+- [x] `POST /api/repair-items` + `POST /api/reservation-items`
+- [x] `DELETE /api/repair-items/:id` + `DELETE /api/reservation-items/:id` (소프트)
 
 **기타**
-- [ ] `GET /api/server-info` — LAN IPv4 반환
-- [ ] `GET /health` — `{status:'ok'}`
-- [ ] `GET /qr/:qrId` — SSR (연결/미연결 분기 HTML)
+- [x] `GET /api/server-info` — LAN IPv4 반환
+- [x] `GET /health` — `{status:'ok'}`
+- [x] `GET /qr/:qrId` — SSR (연결/미연결 분기 HTML)
 
 ---
 
@@ -135,72 +139,72 @@
 
 | 파일 | 상태 | 설명 |
 |------|------|------|
-| `components/Layout.jsx` | [ ] 수정 | 사이드바 메뉴 v2, 예약 뱃지 N (5초 폴링) |
-| `pages/MotorcycleList.jsx` | [ ] 수정 | 목록·검색·삭제 |
-| `pages/MotorcycleRegister.jsx` | [ ] 수정 | 신규 등록 (memo 필드 추가) |
-| `pages/MotorcycleDetail.jsx` | [ ] 수정 | 상세+이력+**QR 연결**+**수리 시작** |
-| `pages/RepairStart.jsx` | [ ] 신규 | 수리 시작 통합 입력 (주행거리+수리항목드롭다운+소모품) |
-| `pages/Reservations.jsx` | [ ] 수정 | 예약 리스트, 상태 처리, 수리 시작 진입 |
-| `pages/ConsumableSummary.jsx` | [ ] 수정 | 소모품 현황 (기간 필터·그래프·CSV) |
-| `pages/QrCodes.jsx` | [ ] 신규 | 빈 QR 묶음 발급·QR 이미지 출력·인쇄 |
-| `pages/Settings.jsx` | [ ] 신규 | 수리항목/예약항목 마스터 CRUD |
+| `components/Layout.jsx` | [x] 수정 | 사이드바 메뉴 v2, 예약 뱃지 N (5초 폴링) |
+| `pages/MotorcycleList.jsx` | [x] 수정 | 목록·검색·삭제 |
+| `pages/MotorcycleRegister.jsx` | [x] 수정 | 신규 등록 (memo 필드 추가) |
+| `pages/MotorcycleDetail.jsx` | [x] 수정 | 상세+이력+**QR 연결**+**수리 시작** |
+| `pages/RepairStart.jsx` | [x] 신규 | 수리 시작 통합 입력 (주행거리+수리항목드롭다운+소모품) |
+| `pages/Reservations.jsx` | [x] 수정 | 예약 리스트, 상태 처리, 수리 시작 진입 |
+| `pages/ConsumableSummary.jsx` | [x] 수정 | 소모품 현황 (기간 필터·그래프·CSV) |
+| `pages/QrCodes.jsx` | [x] 신규 | 빈 QR 묶음 발급·QR 이미지 출력·인쇄 |
+| `pages/Settings.jsx` | [x] 신규 | 수리항목/예약항목 마스터 CRUD |
 
 ### 기타 프론트엔드
 
 | 파일 | 상태 | 설명 |
 |------|------|------|
-| `api.js` | [ ] 수정 | 신규 엔드포인트 함수 추가 |
-| `App.jsx` | [ ] 수정 | 라우팅 v2 (신규 경로 추가) |
+| `api.js` | [x] 수정 | 신규 엔드포인트 함수 추가 |
+| `App.jsx` | [x] 수정 | 라우팅 v2 (신규 경로 추가) |
 
 ### 화면 기능 체크리스트
 
 **사이드바 (Layout)**
-- [ ] 메뉴: 오토바이 목록 / 오토바이 등록 / 예약 요청 [N] / 소모품 현황 / QR 발급 / 시스템 설정
-- [ ] 예약 뱃지: `GET /api/reservations?status=requested` 5초 폴링
+- [x] 메뉴: 오토바이 목록 / 오토바이 등록 / 예약 요청 [N] / 소모품 현황 / QR 발급 / 시스템 설정
+- [x] 예약 뱃지: `GET /api/reservations?status=requested` 5초 폴링
 
 **오토바이 목록 (`/motorcycles`)**
-- [ ] 목록 테이블 (번호판·모델·소유자·등록일)
-- [ ] 검색 (`?q=`)
-- [ ] 행 클릭 → 상세로 이동
-- [ ] 삭제 버튼 (확인 다이얼로그)
+- [x] 목록 테이블 (번호판·모델·소유자·등록일)
+- [x] 검색 (`?q=`)
+- [x] 행 클릭 → 상세로 이동
+- [x] 삭제 버튼 (확인 다이얼로그)
 
 **오토바이 등록 (`/motorcycles/register`)**
-- [ ] 번호판·모델명·소유자·연락처·메모 입력
-- [ ] 중복 번호판 에러 표시
+- [x] 번호판·모델명·소유자·연락처·메모 입력
+- [x] 중복 번호판 에러 표시
 
 **오토바이 상세 (`/motorcycles/:id`)**
-- [ ] 차량 정보 + 수정 인라인
-- [ ] 연결된 QR 코드 목록 + **QR 연결** 버튼 (미연결 QR ID 입력)
-- [ ] 방문 이력 (방문일·주행거리·수리항목·비용·소모품)
-- [ ] **수리 시작** 버튼 → `/repairs/start/:id`
+- [x] 차량 정보 + 수정 인라인
+- [x] 연결된 QR 코드 목록 + **QR 연결** 버튼 (미연결 QR ID 입력)
+- [x] 방문 이력 (방문일·주행거리·수리항목·비용·소모품)
+- [x] **수리 시작** 버튼 → `/repairs/start/:id`
 
 **수리 시작 (`/repairs/start/:id`)**
-- [ ] 주행거리·메모 입력
-- [ ] 수리항목 행 추가/삭제 (드롭다운: `GET /api/repair-items` + 비용)
-- [ ] 소모품 행 추가/삭제 (소모품명·교체일·교체주행거리·메모)
-- [ ] 저장 → `POST /api/visits/full`
-- [ ] 예약에서 진입 시 `reservation_id` 포함
+- [x] 주행거리·메모 입력
+- [x] 수리항목 행 추가/삭제 (드롭다운: `GET /api/repair-items` + 비용)
+- [x] 소모품 행 추가/삭제 (소모품명·교체일·교체주행거리·메모)
+- [x] 저장 → `POST /api/visits/full`
+- [x] 예약에서 진입 시 `reservation_id` 포함
 
 **예약 요청 (`/reservations`)**
-- [ ] 예약 목록 (차량·항목·요청시각·상태)
-- [ ] 상태 필터 (전체/요청/진행/완료)
-- [ ] 상태 변경 버튼 (requested→in_progress→completed)
-- [ ] "수리 시작" 버튼 → RepairStart에 reservation_id 전달
+- [x] 예약 목록 (차량·항목·요청시각·상태)
+- [x] 상태 필터 (전체/요청/진행/완료)
+- [x] 상태 변경 버튼 (requested→in_progress→completed)
+- [x] "수리 시작" 버튼 → RepairStart에 reservation_id 전달
 
 **소모품 현황 (`/consumables`)**
-- [ ] 차량×소모품별 최신 교체 요약 테이블
-- [ ] 기간 필터 (하루/일주일/한달/일년)
-- [ ] 교체 건수 그래프 (Recharts)
-- [ ] CSV 내보내기
+- [x] 차량×소모품별 최신 교체 요약 테이블
+- [x] 기간 필터 (하루/일주일/한달/일년)
+- [x] 교체 건수 그래프 (Recharts)
+- [x] CSV 내보내기
 
 **QR 발급 (`/qr-codes`)**
-- [ ] 장 수 입력 → `POST /api/qr-codes/batch`
-- [ ] 생성된 QR 이미지 격자 표시 (qrcode 라이브러리)
-- [ ] 인쇄 버튼
+- [x] 장 수 입력 → `POST /api/qr-codes/batch`
+- [x] 생성된 QR 이미지 격자 표시 (qrcode 라이브러리)
+- [x] 인쇄 버튼
 
 **시스템 설정 (`/settings`)**
-- [ ] 수리항목 마스터 목록 + 추가 + 소프트 삭제
-- [ ] 예약항목 마스터 목록 + 추가 + 소프트 삭제
+- [x] 수리항목 마스터 목록 + 추가 + 소프트 삭제
+- [x] 예약항목 마스터 목록 + 추가 + 소프트 삭제
 
 ---
 
@@ -283,3 +287,45 @@ database.js    app.js + routes/     App.jsx + pages/
 | DB `requests` 테이블 | 그대로 유지, v2는 `reservations` 사용 |
 | DB `motorcycles` | `memo` 컬럼 추가 마이그레이션 |
 | DB `consumables` | `visit_id` 컬럼 추가 마이그레이션 |
+
+---
+
+## 최종 요약 (완료: 2026-06-02)
+
+### 완료 항목
+- **1단계 DB**: `moto_care.db` v2 스키마 8테이블 + 마이그레이션 + seed
+- **2단계 백엔드**: 9개 라우터 + SSR QR 랜딩페이지 + `app.js` 통합
+- **3단계 프론트엔드**: 9개 페이지 + Layout + api.js + App.jsx 전체 구현
+
+### 미해결 사항
+- 없음. 모든 체크리스트 항목 완료.
+- 참고: v1 `requests` 테이블과 `requests.js` 라우터는 의도적으로 유지됨 (v1 데이터 보존).
+
+### 실행 방법
+
+**백엔드 서버 (포트 3000)**
+```bash
+cd "moto-repair-backend"
+npm install        # 최초 1회
+node src/app.js
+```
+
+**프론트엔드 개발 서버 (포트 5173)**
+```bash
+cd "moto-repair-dashboard"
+npm install        # 최초 1회
+npm run dev
+```
+
+### 확인 URL
+
+| 항목 | URL |
+|------|-----|
+| 대시보드 (프론트) | http://localhost:5173 |
+| 오토바이 목록 | http://localhost:5173/motorcycles |
+| 예약 요청 | http://localhost:5173/reservations |
+| QR 발급 | http://localhost:5173/qr-codes |
+| 시스템 설정 | http://localhost:5173/settings |
+| 백엔드 헬스 | http://localhost:3000/health |
+| QR 랜딩 (예시) | http://localhost:3000/qr/1 |
+| 서버 IP 확인 | http://localhost:3000/api/server-info |

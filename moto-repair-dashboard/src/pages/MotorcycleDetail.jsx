@@ -1,0 +1,237 @@
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { getMotorcycleHistory, linkQr, unlinkQr } from '../api';
+
+const krw = (n) => '₩' + n.toLocaleString('ko-KR');
+const km  = (n) => n != null ? n.toLocaleString('ko-KR') + ' km' : '-';
+
+function fmtDatetime(str) {
+  if (!str) return '-';
+  const [date, time] = str.split(' ');
+  return time ? `${date} ${time.slice(0, 5)}` : date;
+}
+
+function VisitCard({ visit }) {
+  const total = (visit.repairs || []).reduce((s, r) => s + r.cost, 0);
+  return (
+    <div className="visit-card">
+      <div className="visit-head">
+        <div className="visit-head-left">
+          <span className="visit-date">{fmtDatetime(visit.visited_at)}</span>
+          {visit.mileage != null && <span className="visit-km">{km(visit.mileage)}</span>}
+          {visit.memo && <span className="visit-memo">"{visit.memo}"</span>}
+        </div>
+        {total > 0 && <span className="badge badge-blue">{krw(total)}</span>}
+      </div>
+      <div className="visit-body">
+        {(visit.repairs || []).length === 0 ? (
+          <p className="no-data">수리 내역 없음</p>
+        ) : (
+          <>
+            {visit.repairs.map(r => (
+              <div key={r.id} className="repair-row">
+                <span>{r.repair_item}</span>
+                <span className="repair-cost">{krw(r.cost)}</span>
+              </div>
+            ))}
+            <div className="repair-total">
+              <span className="repair-total-label">합계</span>
+              <span className="repair-total-value">{krw(total)}</span>
+            </div>
+          </>
+        )}
+        {(visit.consumables || []).length > 0 && (
+          <div style={{ marginTop: 10, borderTop: '1px solid #f1f5f9', paddingTop: 8 }}>
+            {visit.consumables.map(c => (
+              <div key={c.id} style={{ display: 'flex', gap: 8, fontSize: 13, color: '#64748b', marginBottom: 2 }}>
+                <span>🔩 {c.consumable_name}</span>
+                <span>{c.replaced_at}</span>
+                <span>{km(c.mileage_at_replacement)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function QrSection({ motorcycleId, qrCodes, onRefresh }) {
+  const [qrInput, setQrInput]   = useState('');
+  const [linking, setLinking]   = useState(false);
+  const [linkErr, setLinkErr]   = useState(null);
+  const [unlinking, setUnlinking] = useState(null);
+
+  const handleLink = async (e) => {
+    e.preventDefault();
+    if (!qrInput.trim()) return;
+    setLinking(true);
+    setLinkErr(null);
+    try {
+      await linkQr(Number(qrInput), motorcycleId);
+      setQrInput('');
+      onRefresh();
+    } catch (err) {
+      setLinkErr(err?.error || '연결에 실패했습니다.');
+    } finally {
+      setLinking(false);
+    }
+  };
+
+  const handleUnlink = async (id) => {
+    setUnlinking(id);
+    try {
+      await unlinkQr(id);
+      onRefresh();
+    } finally {
+      setUnlinking(null);
+    }
+  };
+
+  return (
+    <div className="card" style={{ marginBottom: 20 }}>
+      <div style={{ fontWeight: 700, marginBottom: 12 }}>🏷 QR 코드</div>
+      {qrCodes.length === 0 ? (
+        <p style={{ fontSize: 14, color: 'var(--text-muted)', marginBottom: 12 }}>연결된 QR 없음</p>
+      ) : (
+        <div style={{ marginBottom: 12 }}>
+          {qrCodes.map(q => (
+            <div key={q.id} style={{
+              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+              padding: '8px 0', borderBottom: '1px solid #f1f5f9', fontSize: 14,
+            }}>
+              <span style={{ fontFamily: 'monospace' }}>QR #{q.id}</span>
+              <span style={{ fontSize: 12, color: '#64748b' }}>
+                연결: {q.linked_at ? q.linked_at.slice(0, 10) : '-'}
+              </span>
+              <button className="btn btn-ghost" style={{ padding: '4px 10px', fontSize: 12 }}
+                disabled={unlinking === q.id}
+                onClick={() => handleUnlink(q.id)}>
+                {unlinking === q.id ? '...' : '연결 해제'}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      {linkErr && <div style={{ color: '#dc2626', fontSize: 13, marginBottom: 8 }}>{linkErr}</div>}
+      <form onSubmit={handleLink} style={{ display: 'flex', gap: 8 }}>
+        <input className="form-input" style={{ flex: 1, fontSize: 14 }}
+          value={qrInput} onChange={e => setQrInput(e.target.value)}
+          placeholder="연결할 QR ID (숫자)" type="number" min="1" disabled={linking} />
+        <button type="submit" className="btn btn-primary" style={{ fontSize: 13 }} disabled={linking || !qrInput.trim()}>
+          {linking ? '연결 중...' : 'QR 연결'}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+export default function MotorcycleDetail() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [data, setData]       = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError]     = useState(null);
+
+  const load = () => {
+    setLoading(true);
+    getMotorcycleHistory(id)
+      .then(setData)
+      .catch(() => setError('데이터를 불러오지 못했습니다.'))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(load, [id]);
+
+  if (loading) return <div className="loading"><div className="spinner" /><p>불러오는 중...</p></div>;
+  if (error)   return <div className="alert alert-error">{error}</div>;
+
+  const { motorcycle: m, qr_codes = [], visits = [], reservations = [] } = data;
+  const totalRepairCost = visits.flatMap(v => v.repairs || []).reduce((s, r) => s + r.cost, 0);
+
+  return (
+    <div>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+        <button className="btn btn-ghost" onClick={() => navigate('/motorcycles')}>← 목록으로</button>
+        <button className="btn btn-primary" onClick={() => navigate(`/repairs/start/${m.id}`)}>
+          🔧 수리 시작
+        </button>
+      </div>
+
+      {/* 차량 정보 */}
+      <div className="card">
+        <div className="moto-header">
+          <div>
+            <div className="moto-title">{m.license_plate}</div>
+            <div className="moto-model">{m.model_name}</div>
+          </div>
+        </div>
+        <div className="info-grid">
+          <div className="info-item"><div className="info-label">DB ID</div>
+            <div className="info-value"><span className="id-badge">#{m.id}</span></div></div>
+          <div className="info-item"><div className="info-label">소유자</div>
+            <div className="info-value">{m.owner_name}</div></div>
+          <div className="info-item"><div className="info-label">연락처</div>
+            <div className="info-value">{m.contact}</div></div>
+          <div className="info-item"><div className="info-label">총 방문</div>
+            <div className="info-value">{visits.length}회</div></div>
+          <div className="info-item"><div className="info-label">누적 수리비</div>
+            <div className="info-value" style={{ color: '#2563eb' }}>{krw(totalRepairCost)}</div></div>
+          {m.memo && (
+            <div className="info-item" style={{ gridColumn: 'span 2' }}>
+              <div className="info-label">메모</div>
+              <div className="info-value">{m.memo}</div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* QR 연결 */}
+      <QrSection motorcycleId={m.id} qrCodes={qr_codes} onRefresh={load} />
+
+      {/* 예약 이력 */}
+      {reservations.length > 0 && (
+        <>
+          <div className="section-title">
+            📋 예약 이력
+            <span className="badge badge-gray" style={{ fontWeight: 500 }}>{reservations.length}건</span>
+          </div>
+          <div className="table-wrap" style={{ marginBottom: 20 }}>
+            <table className="table">
+              <thead><tr><th>항목</th><th>요청일</th><th>상태</th></tr></thead>
+              <tbody>
+                {reservations.map(r => (
+                  <tr key={r.id}>
+                    <td><strong>{r.item}</strong></td>
+                    <td style={{ fontSize: 13, color: 'var(--text-muted)' }}>{fmtDatetime(r.created_at)}</td>
+                    <td>
+                      <span className={`badge ${
+                        r.status === 'completed'   ? 'badge-green' :
+                        r.status === 'in_progress' ? 'badge-blue'  :
+                        r.status === 'requested'   ? 'badge-yellow': 'badge-gray'
+                      }`}>
+                        {r.status === 'requested' ? '요청' : r.status === 'in_progress' ? '진행중' :
+                         r.status === 'completed' ? '완료' : '취소'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {/* 방문 이력 */}
+      <div className="section-title">
+        🗓 방문 이력
+        <span className="badge badge-gray" style={{ fontWeight: 500 }}>{visits.length}건</span>
+      </div>
+      {visits.length === 0 ? (
+        <div className="empty" style={{ padding: 24 }}>방문 기록이 없습니다.</div>
+      ) : (
+        visits.map(v => <VisitCard key={v.id} visit={v} />)
+      )}
+    </div>
+  );
+}
