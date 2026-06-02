@@ -102,6 +102,8 @@ db.exec(`
 try { db.exec('ALTER TABLE motorcycles ADD COLUMN memo TEXT'); } catch (_) {}
 try { db.exec('ALTER TABLE consumables ADD COLUMN visit_id INTEGER REFERENCES visits(id)'); } catch (_) {}
 try { db.exec('ALTER TABLE consumables ADD COLUMN memo TEXT'); } catch (_) {}
+try { db.exec('ALTER TABLE reservations ADD COLUMN started_at DATETIME'); } catch (_) {}
+try { db.exec('ALTER TABLE reservations ADD COLUMN completed_at DATETIME'); } catch (_) {}
 
 // ── 초기 seed ──────────────────────────────────────────────────
 db.exec(`

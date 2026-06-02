@@ -1,17 +1,87 @@
-import { useState, useEffect } from 'react';
-import { NavLink } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { getReservations } from '../api';
 
 const navCls = ({ isActive }) => `nav-link${isActive ? ' active' : ''}`;
 
+// 토스트 카드 컴포넌트
+function ToastItem({ toast, onDismiss, onNav }) {
+  return (
+    <div
+      onClick={() => { onNav(); onDismiss(toast.id); }}
+      style={{
+        background: '#1e293b',
+        color: '#f8fafc',
+        borderRadius: 10,
+        padding: '12px 16px',
+        boxShadow: '0 4px 20px rgba(0,0,0,.3)',
+        cursor: 'pointer',
+        minWidth: 260,
+        maxWidth: 340,
+        userSelect: 'none',
+      }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+        <div>
+          <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 3 }}>🔔 새 예약</div>
+          <div style={{ fontSize: 13, color: '#94a3b8' }}>{toast.text}</div>
+        </div>
+        <button
+          onClick={(e) => { e.stopPropagation(); onDismiss(toast.id); }}
+          style={{
+            background: 'none', border: 'none', color: '#64748b',
+            cursor: 'pointer', fontSize: 16, padding: '0 2px', lineHeight: 1, flexShrink: 0,
+          }}
+        >×</button>
+      </div>
+    </div>
+  );
+}
+
 export default function Layout({ children }) {
   const [resCount, setResCount] = useState(0);
+  const [toasts, setToasts]     = useState([]);
+  const seenIdsRef = useRef(null); // null = 첫 폴링 전 (baseline 수집 중)
+  const navigate   = useNavigate();
+
+  const dismissToast = (id) =>
+    setToasts(prev => prev.filter(t => t.id !== id));
 
   useEffect(() => {
     const poll = () =>
       getReservations('requested')
-        .then(d => setResCount(d.length))
+        .then(data => {
+          setResCount(data.length);
+
+          if (seenIdsRef.current === null) {
+            // 첫 로드: 기존 예약을 baseline 으로만 기록. 토스트 없음.
+            seenIdsRef.current = new Set(data.map(r => r.id));
+            return;
+          }
+
+          // 이전에 없던 새 예약만 추출
+          const newItems = data.filter(r => !seenIdsRef.current.has(r.id));
+
+          // seen IDs 갱신 (현재 requested 목록으로)
+          seenIdsRef.current = new Set(data.map(r => r.id));
+
+          if (newItems.length === 0) return;
+
+          const now = Date.now();
+          const newToasts = newItems.map((r, i) => ({
+            id: now + i,
+            text: `${r.license_plate} · ${r.item}`,
+            motorcycleId: r.motorcycle_id,
+          }));
+
+          setToasts(prev => [...prev, ...newToasts]);
+          newToasts.forEach(t => {
+            const tid = t.id;
+            setTimeout(() => setToasts(prev => prev.filter(x => x.id !== tid)), 6000);
+          });
+        })
         .catch(() => {});
+
     poll();
     const timer = setInterval(poll, 5000);
     return () => clearInterval(timer);
@@ -48,6 +118,30 @@ export default function Layout({ children }) {
         </nav>
       </aside>
       <main className="main-content">{children}</main>
+
+      {/* 토스트 컨테이너 — 우측 하단 고정, 아래에서 위로 쌓임 */}
+      {toasts.length > 0 && (
+        <div style={{
+          position: 'fixed',
+          bottom: 24,
+          right: 24,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 8,
+          zIndex: 9999,
+          pointerEvents: 'none',
+        }}>
+          {toasts.map(t => (
+            <div key={t.id} style={{ pointerEvents: 'auto' }}>
+              <ToastItem
+                toast={t}
+                onDismiss={dismissToast}
+                onNav={() => navigate('/reservations')}
+              />
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

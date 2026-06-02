@@ -87,8 +87,9 @@ router.post('/full', (req, res) => {
     });
 
     if (reservation_id) {
+      // visit_id 만 연결. status 변경은 예약 리스트의 "수리 완료" 버튼에서 명시적으로 처리.
       db.prepare(
-        "UPDATE reservations SET status='completed', visit_id=?, updated_at=datetime('now','localtime') WHERE id=?"
+        "UPDATE reservations SET visit_id=?, updated_at=datetime('now','localtime') WHERE id=?"
       ).run([visitId, reservation_id]);
     }
 

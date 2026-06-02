@@ -35,6 +35,15 @@
 - **작업2 완료**: QrCodes.jsx 하단에 전체 QR 목록 테이블 추가 (필터+페이지네이션)
 - **작업3 완료**: MotorcycleDetail QR 섹션에 실제 QR 이미지 렌더링 + 다운로드/인쇄 버튼
 - **작업4 완료**: ConsumableSummary 그래프 개선
+- **예약 시스템 개선 완료** (2026-06-02)
+  - [1] DB: reservations에 started_at, completed_at 마이그레이션 (기존 데이터 보존)
+  - [1] 수리 시작 시 in_progress + started_at 기록. visits/full은 status 변경 안 함.
+  - [1] 수리 완료 버튼으로 completed + completed_at 명시적 처리
+  - [2] POST /api/reservations 중복 차단: 같은 차에 active 예약 있으면 409
+  - [3] 예약 성공 응답에 pending_count 포함, QR 랜딩 페이지에 "N건 진행 예정" 문구
+  - [3] QR 랜딩 SSR 로드 시 이미 active 예약이면 버튼 비활성화
+  - [4] Layout 5초 폴링 활용, 새 예약 감지 시 우측 하단 토스트(6초 자동 소멸)
+  - [5] Reservations.jsx 상태별 액션: requested→[수리 시작][취소], in_progress→[수리 완료][취소]
   - [일자별][누적] 토글 탭 추가
   - 기간별 X축 집계 단위 자동 조정 (≤35일→일별 / ≤100일→주별 / 초과→월별, 프론트엔드 집계)
   - X축 라벨 단위별 포맷 (YYYY-MM / MM/DD)
