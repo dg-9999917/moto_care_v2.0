@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import QRCode from 'qrcode';
-import { getMotorcycleHistory, linkQr, unlinkQr, getQrCodes, getServerInfo, deleteRepair, deleteConsumable } from '../api';
+import { getMotorcycleHistory, linkQr, unlinkQr, getQrCodes, deleteRepair, deleteConsumable } from '../api';
 import { fmtPhone } from '../utils/format';
+import { buildQrUrl, generateQrDataUrl } from '../utils/qr';
 
 const krw = (n) => '₩' + n.toLocaleString('ko-KR');
 const km  = (n) => n != null ? n.toLocaleString('ko-KR') + ' km' : '-';
@@ -169,28 +169,17 @@ function QrSection({ motorcycleId, licensePlate, qrCodes, onRefresh }) {
   const [linking, setLinking]     = useState(false);
   const [linkErr, setLinkErr]     = useState(null);
   const [unlinking, setUnlinking] = useState(null);
-  const [serverIp, setServerIp]   = useState(window.location.hostname || 'localhost');
   const [qrImages, setQrImages]   = useState({});
-
-  useEffect(() => {
-    getServerInfo()
-      .then(({ ip }) => { if (ip) setServerIp(ip); })
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     if (qrCodes.length === 0) { setQrImages({}); return; }
     const imgs = {};
     Promise.all(
       qrCodes.map(async q => {
-        const url = `http://${serverIp}:3000/qr/${q.id}`;
-        imgs[q.id] = await QRCode.toDataURL(url, {
-          width: 180, margin: 2,
-          color: { dark: '#0f172a', light: '#ffffff' },
-        });
+        imgs[q.id] = await generateQrDataUrl(q.id, { width: 180 });
       })
     ).then(() => setQrImages({ ...imgs }));
-  }, [qrCodes, serverIp]);
+  }, [qrCodes]);
 
   const handleLink = async (e) => {
     e.preventDefault();
@@ -226,7 +215,7 @@ function QrSection({ motorcycleId, licensePlate, qrCodes, onRefresh }) {
   };
 
   const handlePrint = (qrId, dataUrl) => {
-    const qrUrl = `http://${serverIp}:3000/qr/${qrId}`;
+    const qrUrl = buildQrUrl(qrId);
     const w = window.open('', '_blank');
     w.document.write(`<!DOCTYPE html><html><head><title>QR #${qrId}</title>
       <style>@media print{body{margin:0}}body{font-family:sans-serif;text-align:center;padding:32px}</style>
@@ -279,7 +268,7 @@ function QrSection({ motorcycleId, licensePlate, qrCodes, onRefresh }) {
                 )}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 4, minWidth: 0 }}>
                   <div style={{ fontSize: 11, color: '#94a3b8', wordBreak: 'break-all' }}>
-                    {`http://${serverIp}:3000/qr/${q.id}`}
+                    {buildQrUrl(q.id)}
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     <button className="btn btn-ghost" style={{ fontSize: 12, padding: '4px 10px' }}

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import QRCode from 'qrcode';
-import { createQrBatch, getQrCodes, getServerInfo } from '../api';
+import { createQrBatch, getQrCodes } from '../api';
+import { buildQrUrl, generateQrDataUrl } from '../utils/qr';
 
 const PAGE_SIZE = 20;
 
@@ -16,7 +16,6 @@ export default function QrCodes() {
   const [dataUrls, setDataUrls] = useState({});
   const [genLoading, setGenLoading] = useState(false);
   const [genError, setGenError] = useState(null);
-  const [serverIp, setServerIp] = useState(window.location.hostname || 'localhost');
   const navigate = useNavigate();
 
   // 목록
@@ -24,12 +23,6 @@ export default function QrCodes() {
   const [listFilter, setListFilter] = useState('all'); // all | linked | unlinked
   const [listLoading, setListLoading] = useState(false);
   const [page, setPage]           = useState(1);
-
-  useEffect(() => {
-    getServerInfo()
-      .then(({ ip }) => { if (ip) setServerIp(ip); })
-      .catch(() => {});
-  }, []);
 
   const loadList = useCallback(() => {
     setListLoading(true);
@@ -42,7 +35,7 @@ export default function QrCodes() {
 
   useEffect(() => { loadList(); }, [loadList]);
 
-  const qrUrl = (id) => `http://${serverIp}:3000/qr/${id}`;
+  const qrUrl = (id) => buildQrUrl(id);
 
   const handleGenerate = async () => {
     if (count < 1) return;
@@ -53,10 +46,7 @@ export default function QrCodes() {
       setQrList(created);
       const urls = {};
       await Promise.all(created.map(async qr => {
-        urls[qr.id] = await QRCode.toDataURL(qrUrl(qr.id), {
-          width: 200, margin: 2,
-          color: { dark: '#0f172a', light: '#ffffff' },
-        });
+        urls[qr.id] = await generateQrDataUrl(qr.id, { width: 200 });
       }));
       setDataUrls(urls);
       loadList(); // 생성 후 목록 갱신

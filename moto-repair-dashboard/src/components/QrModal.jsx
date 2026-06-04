@@ -1,46 +1,14 @@
 import { useState, useEffect } from 'react';
-import QRCode from 'qrcode';
+import { buildQrUrl, generateQrDataUrl } from '../utils/qr';
 
-// 모듈 수준 캐시 — 앱 생명주기 동안 한 번만 조회
-let _cachedIp = null;
-
-async function resolveServerIp() {
-  if (_cachedIp !== null) return _cachedIp;
-  const hostname = window.location.hostname;
-  if (hostname !== 'localhost' && hostname !== '127.0.0.1') {
-    _cachedIp = hostname;
-    return _cachedIp;
-  }
-  try {
-    const res = await fetch('/api/server-info');
-    const { ip } = await res.json();
-    _cachedIp = ip || hostname;
-  } catch {
-    _cachedIp = hostname;
-  }
-  return _cachedIp;
-}
-
-export async function buildQrUrl(motorcycleId) {
-  const ip = await resolveServerIp();
-  return `http://${ip}:3000/qr/${motorcycleId}`;
-}
-
-export async function generateQrDataUrl(motorcycleId) {
-  const url = await buildQrUrl(motorcycleId);
-  return QRCode.toDataURL(url, {
-    width: 280,
-    margin: 2,
-    color: { dark: '#0f172a', light: '#ffffff' },
-  });
-}
+export { buildQrUrl, generateQrDataUrl };
 
 export default function QrModal({ motorcycleId, licensePlate, modelName, onClose }) {
   const [dataUrl, setDataUrl] = useState(null);
   const [qrUrl, setQrUrl]     = useState('');
 
   useEffect(() => {
-    buildQrUrl(motorcycleId).then(setQrUrl);
+    setQrUrl(buildQrUrl(motorcycleId));
     generateQrDataUrl(motorcycleId).then(setDataUrl);
   }, [motorcycleId]);
 

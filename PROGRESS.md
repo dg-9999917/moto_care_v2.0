@@ -57,6 +57,18 @@
 - **[수정] `api.js`** — `scanQr(qrId)` 추가
 - 빌드 확인: `npm run build` 성공 (853 modules transformed)
 
+### 추가 작업 (2026-06-05) — QR URL을 현재 접속 주소 기준으로 수정
+- **[신규] `src/utils/qr.js`** — QR URL 공통 유틸
+  - `buildQrUrl(qrCodeId)` → `${window.location.origin}/qr/${id}` (동기, 순수 함수)
+  - `generateQrDataUrl(qrCodeId, options)` → QRCode.toDataURL 래퍼
+  - /api/server-info IP를 더 이상 QR URL에 사용하지 않음
+  - ngrok(https), LAN(http://192.168.x.x:3000), localhost 어느 환경에서도 접속 주소 자동 반영
+- **[수정] `vite.config.js`** — `/qr` 프록시 추가 (dev 서버에서도 QR 랜딩 페이지 정상 동작)
+- **[수정] `QrModal.jsx`** — resolveServerIp + 구 buildQrUrl 제거, utils/qr.js 재내보내기로 단순화
+- **[수정] `QrCodes.jsx`** — serverIp state / getServerInfo 제거, buildQrUrl/generateQrDataUrl 사용
+- **[수정] `MotorcycleDetail.jsx`** — serverIp state / getServerInfo 제거, buildQrUrl/generateQrDataUrl 사용
+- 빌드 확인: `npm run build` 성공 (855 modules)
+
 ### 추가 작업 (2026-06-02)
 - **작업1 완료**: `seed_dummy.js` 생성 및 실행 완료
   - 오토바이 +100대 (총 103대), QR +100개 (총 112개)
