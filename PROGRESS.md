@@ -69,6 +69,17 @@
 - **[수정] `MotorcycleDetail.jsx`** — serverIp state / getServerInfo 제거, buildQrUrl/generateQrDataUrl 사용
 - 빌드 확인: `npm run build` 성공 (855 modules)
 
+### 추가 작업 (2026-06-05) — QR URL 점검 + DB 초기화 + 더미 재생성
+- **[1] QR URL 전수 점검 결과**: 모든 위치에서 window.location.origin 기반 확인됨 (추가 수정 없음)
+  - utils/qr.js: buildQrUrl() ✅ / QrCodes.jsx ✅ / MotorcycleDetail.jsx ✅ / QrModal.jsx ✅
+  - qr-landing.js(SSR): DB에 URL 저장 없음, QR ID만 파라미터로 사용 ✅
+  - getServerInfo는 api.js에 함수 정의만 남고 React 컴포넌트에서 더 이상 import 안 함 ✅
+- **[2] DB 초기화 + 더미 재생성** (moto_care.db 삭제 → 서버 재시작 → seed_dummy.js 갱신/실행)
+  - seed_dummy.js 재작성: in_progress 5건 보장, started_at/completed_at 컬럼 처리 추가
+  - 최종 DB 현황: 오토바이 100대, QR 100개(전부 연결), 방문 250건, 수리내역 499건, 소모품 109건, 예약 26건
+  - 예약 상태별: requested 5건, in_progress 5건, completed 13건, cancelled 3건
+  - 연락처: 010-XXXX-XXXX 형식으로 생성 (fmtPhone 표시 정상 동작)
+
 ### 추가 작업 (2026-06-02)
 - **작업1 완료**: `seed_dummy.js` 생성 및 실행 완료
   - 오토바이 +100대 (총 103대), QR +100개 (총 112개)
