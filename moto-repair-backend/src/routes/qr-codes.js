@@ -2,6 +2,55 @@ const express = require('express');
 const router = express.Router();
 const db = require('../database');
 
+// POST /:id/scan — 직원 태블릿 QR 스캔 처리 (atomic)
+// 1. QR → 차량 확인 (미연결이면 404)
+// 2. 이미 in_progress 예약 있으면 중복 생성 방지 → 기존 예약 반환
+// 3. requested 예약 있으면 in_progress 전환 → 반환
+// 4. 없으면 '현장 방문' 예약 새로 생성 + 즉시 in_progress → 반환
+router.post('/:id/scan', (req, res) => {
+  const qr = db.prepare(`
+    SELECT q.id, q.motorcycle_id
+    FROM qr_codes q
+    WHERE q.id = ?
+  `).get([req.params.id]);
+
+  if (!qr) return res.status(404).json({ error: '존재하지 않는 QR입니다.' });
+  if (!qr.motorcycle_id) {
+    return res.status(404).json({ error: '등록되지 않은 QR입니다. 아직 차량과 연결되지 않은 QR 코드입니다.' });
+  }
+
+  try {
+    // 이미 in_progress 예약 있으면 기존 예약 반환 (중복 생성 방지)
+    const inProgress = db.prepare(
+      "SELECT * FROM reservations WHERE motorcycle_id = ? AND status = 'in_progress' ORDER BY created_at DESC LIMIT 1"
+    ).get([qr.motorcycle_id]);
+    if (inProgress) {
+      return res.json({ reservation: inProgress, motorcycle_id: qr.motorcycle_id, already_active: true });
+    }
+
+    // requested 예약 있으면 in_progress 로 전환
+    const requested = db.prepare(
+      "SELECT * FROM reservations WHERE motorcycle_id = ? AND status = 'requested' ORDER BY created_at ASC LIMIT 1"
+    ).get([qr.motorcycle_id]);
+    if (requested) {
+      db.prepare(
+        "UPDATE reservations SET status='in_progress', started_at=datetime('now','localtime'), updated_at=datetime('now','localtime') WHERE id=?"
+      ).run([requested.id]);
+      const updated = db.prepare('SELECT * FROM reservations WHERE id = ?').get([requested.id]);
+      return res.json({ reservation: updated, motorcycle_id: qr.motorcycle_id });
+    }
+
+    // 신규 예약 생성 후 즉시 in_progress (단골 현장 방문)
+    const result = db.prepare(
+      "INSERT INTO reservations (motorcycle_id, item, note, status, started_at) VALUES (?, '현장 방문', NULL, 'in_progress', datetime('now','localtime'))"
+    ).run([qr.motorcycle_id]);
+    const reservation = db.prepare('SELECT * FROM reservations WHERE id = ?').get([result.lastInsertRowid]);
+    return res.status(201).json({ reservation, motorcycle_id: qr.motorcycle_id });
+  } catch (err) {
+    res.status(500).json({ error: '서버 오류', detail: err.message });
+  }
+});
+
 // POST /batch — 빈 QR N개 생성
 router.post('/batch', (req, res) => {
   const count = Number(req.body.count);

@@ -9,6 +9,8 @@ import Reservations from './pages/Reservations';
 import QrCodes from './pages/QrCodes';
 import Settings from './pages/Settings';
 import RepairsReport from './pages/RepairsReport';
+import QrScan from './pages/QrScan';
+import RepairStatus from './pages/RepairStatus';
 
 export default function App() {
   return (
@@ -22,6 +24,8 @@ export default function App() {
           <Route path="/repairs/start/:id" element={<RepairStart />} />
           <Route path="/consumables" element={<ConsumableSummary />} />
           <Route path="/repairs-report" element={<RepairsReport />} />
+          <Route path="/scan" element={<QrScan />} />
+          <Route path="/repair-status" element={<RepairStatus />} />
           <Route path="/reservations" element={<Reservations />} />
           <Route path="/qr-codes" element={<QrCodes />} />
           <Route path="/settings" element={<Settings />} />

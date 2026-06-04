@@ -102,6 +102,12 @@ export default function Layout({ children }) {
           <NavLink to="/motorcycles/register" className={navCls}>
             <span className="nav-icon">➕</span> 오토바이 등록
           </NavLink>
+          <NavLink to="/scan" className={navCls}>
+            <span className="nav-icon">📷</span> QR 스캔
+          </NavLink>
+          <NavLink to="/repair-status" className={navCls}>
+            <span className="nav-icon">🔧</span> 수리 현황
+          </NavLink>
           <NavLink to="/reservations" className={navCls}>
             <span className="nav-icon">📋</span> 예약 요청
             {resCount > 0 && <span className="nav-badge">{resCount > 99 ? '99+' : resCount}</span>}

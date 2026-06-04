@@ -28,6 +28,35 @@
 - 1단계(DB), 2단계(백엔드 API), 3단계(프론트엔드) 전 단계 완료
 - 미해결 사항 없음
 
+### 추가 작업 (2026-06-05) — 태블릿 QR 스캔 + 수리 현황 + 예약 메뉴 정리
+- **[백엔드] `POST /api/qr-codes/:id/scan`** 엔드포인트 신설 (`qr-codes.js`)
+  - QR → 차량 조회 → in_progress 예약 반환(중복 방지) / requested→in_progress 전환 / 신규 생성 후 in_progress
+  - '현장 방문' 예약 자동 생성 (단골 예약 없이 스캔한 경우)
+- **[프론트엔드] `html5-qrcode` 라이브러리 설치** (npm)
+  - Html5Qrcode 저수준 API 사용 — 후면 카메라 우선, fps:10, qrbox:260px
+  - HTTPS/localhost 제약 코드 주석으로 명시 (LAN HTTP에서 카메라 불가)
+- **[신규] `QrScan.jsx`** (`/scan`)
+  - 카메라 가능 → 스캔 화면. 불가 → 안내 메시지(딱딱한 차단 아닌 안내 톤)
+  - QR 인식 성공 → `scanQr(qrId)` → `/repairs/start/:motoId?reservation_id=:resId` 이동
+  - 미연결 QR → 오류 메시지 + 다시 스캔 버튼
+- **[신규] `RepairStatus.jsx`** (`/repair-status`)
+  - 탭 2개: [수리중(in_progress)] [완료(completed)]
+  - 수리중 행: [수리 입력] → RepairStart 이동 + [수리 완료] → completed 전환
+  - 완료 행: 완료 시각 + visit_id 있으면 [추가 수리] 버튼
+  - 5초 폴링, 최신순 정렬
+- **[수정] `Reservations.jsx`** — 탭 3개로 축소
+  - 제거: '수리중', '완료' 탭 (상태 변경 액션 포함)
+  - 유지: [전체] [요청] [취소]
+  - in_progress/completed 행은 "수리 현황에서 관리" 안내 텍스트로 대체
+- **[수정] `RepairStart.jsx`** — 저장 후 이동 경로
+  - reservation_id 있을 때: `/reservations` → `/repair-status` (tab: 'in_progress')
+- **[수정] `Layout.jsx`** — 사이드바 메뉴 추가
+  - "📷 QR 스캔" (`/scan`) — 맨 위 추가
+  - "🔧 수리 현황" (`/repair-status`) — QR 스캔 바로 아래
+- **[수정] `App.jsx`** — `/scan`, `/repair-status` 라우트 추가
+- **[수정] `api.js`** — `scanQr(qrId)` 추가
+- 빌드 확인: `npm run build` 성공 (853 modules transformed)
+
 ### 추가 작업 (2026-06-02)
 - **작업1 완료**: `seed_dummy.js` 생성 및 실행 완료
   - 오토바이 +100대 (총 103대), QR +100개 (총 112개)

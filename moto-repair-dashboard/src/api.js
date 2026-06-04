@@ -37,6 +37,10 @@ export const getRequests    = ()   => fetch('/api/requests').then(ok);
 export const createRequest  = (d)  => post('/api/requests', d);
 export const resolveRequest = (id) => fetch(`/api/requests/${id}`, { method: 'PATCH' }).then(ok);
 
+// QR 코드 스캔 (직원 태블릿용) — POST /api/qr-codes/:id/scan
+export const scanQr = (qrId) =>
+  fetch(`/api/qr-codes/${qrId}/scan`, { method: 'POST' }).then(ok);
+
 // QR 코드
 export const createQrBatch  = (count)       => post('/api/qr-codes/batch', { count });
 export const getQrCodes     = (linked)      => fetch(`/api/qr-codes${linked !== undefined ? '?linked=' + linked : ''}`).then(ok);

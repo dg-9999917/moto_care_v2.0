@@ -83,7 +83,7 @@ export default function RepairStart() {
         })),
       });
       if (reservationId) {
-        navigate('/reservations', { state: { filter: 'in_progress' } });
+        navigate('/repair-status', { state: { tab: 'in_progress' } });
       } else {
         navigate('/motorcycles');
       }

@@ -9,12 +9,11 @@ const STATUS_LABELS = {
   cancelled:   { text: '취소',   cls: 'badge-gray'   },
 };
 
+// 수리중·완료 상태 관리는 "수리 현황" 메뉴에서 담당
 const FILTERS = [
-  { value: '',            label: '전체' },
-  { value: 'requested',   label: '요청' },
-  { value: 'in_progress', label: '수리중' },
-  { value: 'completed',   label: '완료' },
-  { value: 'cancelled',   label: '취소' },
+  { value: '',           label: '전체' },
+  { value: 'requested',  label: '요청' },
+  { value: 'cancelled',  label: '취소' },
 ];
 
 function fmtDatetime(str) {
@@ -26,7 +25,10 @@ function fmtDatetime(str) {
 export default function Reservations() {
   const location = useLocation();
   const [list, setList]         = useState([]);
-  const [filter, setFilter]     = useState(location.state?.filter || 'requested');
+  const validFilters = ['', 'requested', 'cancelled'];
+  const [filter, setFilter] = useState(
+    validFilters.includes(location.state?.filter) ? location.state?.filter : 'requested'
+  );
   const [loading, setLoading]   = useState(true);
   const [updating, setUpdating] = useState(null);
   const navigate = useNavigate();
@@ -164,30 +166,11 @@ export default function Reservations() {
                           </button>
                         </>}
 
-                        {/* in_progress: [수리 완료] [취소] */}
-                        {r.status === 'in_progress' && <>
-                          <button className="btn btn-primary"
-                            style={{ padding: '5px 10px', fontSize: 12, background: '#16a34a' }}
-                            disabled={busy}
-                            onClick={() => handleStatus(r.id, 'completed')}>
-                            ✅ 수리 완료
-                          </button>
-                          <button className="btn btn-ghost"
-                            style={{ padding: '5px 8px', fontSize: 12, color: '#dc2626' }}
-                            disabled={busy}
-                            onClick={() => handleStatus(r.id, 'cancelled')}>
-                            취소
-                          </button>
-                        </>}
-
-                        {/* completed + visit_id 있음: [추가 수리] */}
-                        {r.status === 'completed' && r.visit_id && (
-                          <button className="btn btn-ghost"
-                            style={{ padding: '5px 10px', fontSize: 12, color: '#2563eb' }}
-                            disabled={busy}
-                            onClick={() => navigate(`/repairs/start/${r.motorcycle_id}?extra=1`)}>
-                            ✏️ 추가 수리
-                          </button>
+                        {/* in_progress / completed: 수리 현황 메뉴에서 관리 */}
+                        {(r.status === 'in_progress' || r.status === 'completed') && (
+                          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                            수리 현황에서 관리
+                          </span>
                         )}
                       </div>
                     </td>
