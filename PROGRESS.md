@@ -69,6 +69,16 @@
 - **[수정] `MotorcycleDetail.jsx`** — serverIp state / getServerInfo 제거, buildQrUrl/generateQrDataUrl 사용
 - 빌드 확인: `npm run build` 성공 (855 modules)
 
+### 버그 수정 (2026-06-07) — QrScan 하얀 화면 버그
+- **원인**: `ScannerView` cleanup에서 `qr.stop()` 이중 호출 → html5-qrcode 내부 DOM 조작이 React 렌더링과 충돌 → uncaught error → ErrorBoundary 없어 앱 크래시 → 하얀 화면
+- **[1] `ScannerView` cleanup 수정** — `doneRef.current === true`(콜백에서 이미 stop 완료)이면 cleanup에서 `qr.stop()` 재호출 스킵 (이중 stop·DOM 충돌 방지)
+- **[2] 콜백 내 `mountedRef.current` 재확인** — `await qr.stop()` 완료 후에도 마운트 여부 확인 후 `onFound` 호출
+- **[3] `QrScan`에 `mountedRef` 추가** — navigate 이후 언마운트된 컴포넌트에서 setState 호출 방지
+- **[4] API 응답 구조 검증** — `result.motorcycle_id` / `result.reservation.id` 없으면 에러 처리 (navigate URL 오염 방지)
+- **[5] 에러 메시지 개선** — `err?.message` fallback 추가, retry 시 msg 초기화
+- **[6] 처리 중 안내 텍스트 개선** — "QR 확인 중... 잠시만 기다려 주세요." 명시
+- 빌드 확인: `npm run build` 성공 (855 modules)
+
 ### 추가 작업 (2026-06-05) — QR URL 점검 + DB 초기화 + 더미 재생성
 - **[1] QR URL 전수 점검 결과**: 모든 위치에서 window.location.origin 기반 확인됨 (추가 수정 없음)
   - utils/qr.js: buildQrUrl() ✅ / QrCodes.jsx ✅ / MotorcycleDetail.jsx ✅ / QrModal.jsx ✅

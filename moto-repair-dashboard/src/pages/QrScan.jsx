@@ -39,8 +39,11 @@ function ScannerView({ onFound, onCameraError }) {
           async (text) => {
             if (doneRef.current || !mountedRef.current) return;
             doneRef.current = true;
-            await qr.stop().catch(() => {});
-            onFound(text);
+            try {
+              await qr.stop();
+            } catch (_) {}
+            // stop 완료 후에도 마운트 여부 재확인
+            if (mountedRef.current) onFound(text);
           },
           () => {}
         );
@@ -59,7 +62,10 @@ function ScannerView({ onFound, onCameraError }) {
 
     return () => {
       mountedRef.current = false;
-      if (qr) qr.stop().catch(() => {});
+      // doneRef가 true면 콜백에서 이미 stop 완료 — 중복 stop으로 인한 DOM 충돌 방지
+      if (qr && !doneRef.current) {
+        qr.stop().catch(() => {});
+      }
     };
   }, []);
 
@@ -74,10 +80,16 @@ function ScannerView({ onFound, onCameraError }) {
 }
 
 export default function QrScan() {
-  const navigate = useNavigate();
-  const [phase, setPhase]   = useState('scanning'); // scanning | processing | error | no_camera
-  const [msg, setMsg]       = useState('');
+  const navigate    = useNavigate();
+  const mountedRef  = useRef(true);
+  const [phase, setPhase]     = useState('scanning'); // scanning | processing | error | no_camera
+  const [msg, setMsg]         = useState('');
   const [scanKey, setScanKey] = useState(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   const handleFound = async (text) => {
     const qrId = parseQrId(text);
@@ -86,12 +98,28 @@ export default function QrScan() {
       setPhase('error');
       return;
     }
+
     setPhase('processing');
+
     try {
       const result = await scanQr(qrId);
+
+      // navigate 전 언마운트 체크
+      if (!mountedRef.current) return;
+
+      // 응답 구조 검증
+      if (!result?.motorcycle_id || !result?.reservation?.id) {
+        throw { error: '서버 응답 형식이 올바르지 않습니다. 관리자에게 문의해 주세요.' };
+      }
+
       navigate(`/repairs/start/${result.motorcycle_id}?reservation_id=${result.reservation.id}`);
     } catch (err) {
-      setMsg(err?.error || '등록되지 않은 QR이거나 오류가 발생했습니다. 다시 시도해 주세요.');
+      if (!mountedRef.current) return;
+      setMsg(
+        err?.error ||
+        err?.message ||
+        '스캔 처리에 실패했습니다. 다시 시도해 주세요.'
+      );
       setPhase('error');
     }
   };
@@ -102,6 +130,7 @@ export default function QrScan() {
   };
 
   const retry = () => {
+    setMsg('');
     setPhase('scanning');
     setScanKey(k => k + 1);
   };
@@ -134,7 +163,7 @@ export default function QrScan() {
       {phase === 'processing' && (
         <div className="loading" style={{ marginTop: 60 }}>
           <div className="spinner" />
-          <p>QR 확인 중...</p>
+          <p style={{ marginTop: 16, fontSize: 15 }}>QR 확인 중... 잠시만 기다려 주세요.</p>
         </div>
       )}
 
@@ -145,7 +174,7 @@ export default function QrScan() {
             borderRadius: 12, padding: '20px', marginBottom: 16,
             color: '#b91c1c', fontSize: 14, lineHeight: 1.6,
           }}>
-            {msg}
+            ⚠️ {msg}
           </div>
           <button className="btn btn-primary" onClick={retry}>↻ 다시 스캔</button>
         </div>
