@@ -69,6 +69,21 @@
 - **[수정] `MotorcycleDetail.jsx`** — serverIp state / getServerInfo 제거, buildQrUrl/generateQrDataUrl 사용
 - 빌드 확인: `npm run build` 성공 (855 modules)
 
+### 추가 작업 (2026-06-07) — 사이드바 햄버거 토글
+- **[CSS] `topbar`** 고정 바(48px) 신설 — 햄버거 버튼(☰) + 사이드바 닫힘 시 앱 타이틀 표시
+- **[CSS] `.sidebar`** — `top: 48px`, `height: calc(100vh - 48px)`, `transition: transform 0.25s ease`
+- **[CSS] `.sidebar.sidebar-closed`** — `transform: translateX(-220px)` (좌측으로 슬라이드 아웃)
+- **[CSS] `.main-content`** — `transition: margin-left 0.25s ease`
+- **[CSS] `.main-content.sidebar-closed`** — `margin-left: 0` (본문이 전체 폭 차지)
+- **[CSS] `.layout`** — `padding-top: 48px` (topbar 공간 확보)
+- **[CSS] 모바일 미디어 쿼리 (≤767px)** — 본문 `margin-left: 0` 고정, `.sidebar-overlay` 표시 (반투명 어두운 배경, z-index 89)
+- **[JSX] `Layout.jsx`** — `open` 상태 추가
+  - 마운트 시 `window.innerWidth < 768` 이면 `setOpen(false)` (모바일 기본 닫힘)
+  - resize 이벤트: 브레이크포인트 횡단 시 자동 조정
+  - 각 NavLink에 `onClick={closeOnMobile}` — 모바일에서 메뉴 선택 시 자동 닫힘
+  - 오버레이 클릭 시 닫힘
+- 빌드 확인: `npm run build` 성공 (855 modules)
+
 ### 버그 수정 (2026-06-07) — QrScan 하얀 화면 버그
 - **원인**: `ScannerView` cleanup에서 `qr.stop()` 이중 호출 → html5-qrcode 내부 DOM 조작이 React 렌더링과 충돌 → uncaught error → ErrorBoundary 없어 앱 크래시 → 하얀 화면
 - **[1] `ScannerView` cleanup 수정** — `doneRef.current === true`(콜백에서 이미 stop 완료)이면 cleanup에서 `qr.stop()` 재호출 스킵 (이중 stop·DOM 충돌 방지)

@@ -32,9 +32,48 @@ a { text-decoration: none; }
 
 /* ── Layout ── */
 
+/* 상단 고정 바 (햄버거 버튼 포함) */
+.topbar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 48px;
+  background: var(--sidebar-bg);
+  border-bottom: 1px solid var(--sidebar-border);
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  gap: 10px;
+  z-index: 100;
+}
+
+.topbar-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.hamburger-btn {
+  background: none;
+  border: none;
+  color: #ffffff;
+  cursor: pointer;
+  font-size: 20px;
+  line-height: 1;
+  padding: 6px 8px;
+  border-radius: 5px;
+  transition: background 0.12s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: inherit;
+}
+.hamburger-btn:hover { background: rgba(255, 255, 255, 0.12); }
+
 .layout {
   display: flex;
   min-height: 100vh;
+  padding-top: 48px; /* topbar 높이만큼 offset */
 }
 
 .sidebar {
@@ -42,11 +81,22 @@ a { text-decoration: none; }
   background: var(--sidebar-bg);
   flex-shrink: 0;
   position: fixed;
-  top: 0;
+  top: 48px;               /* topbar 아래부터 시작 */
   left: 0;
-  height: 100vh;
+  height: calc(100vh - 48px);
   display: flex;
   flex-direction: column;
+  transition: transform 0.25s ease;
+  z-index: 90;
+}
+
+.sidebar.sidebar-closed {
+  transform: translateX(-220px);
+}
+
+/* 모바일 오버레이 — 기본 hidden, 모바일에서만 표시 */
+.sidebar-overlay {
+  display: none;
 }
 
 .sidebar-brand {
@@ -121,6 +171,36 @@ a { text-decoration: none; }
   flex: 1;
   padding: 32px 36px;
   min-width: 0;
+  transition: margin-left 0.25s ease;
+}
+
+.main-content.sidebar-closed {
+  margin-left: 0;
+}
+
+/* ── 반응형 (모바일/태블릿 ≤ 767px) ── */
+@media (max-width: 767px) {
+  /* 사이드바는 본문 위에 오버레이로 덮임 */
+  .sidebar {
+    z-index: 90;
+  }
+
+  /* 어두운 배경 오버레이 표시 */
+  .sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    top: 48px;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 89;
+    animation: fade-in 0.2s ease;
+  }
+
+  /* 모바일에서 본문은 항상 좌측 0부터 (사이드바는 오버레이라 margin 불필요) */
+  .main-content,
+  .main-content.sidebar-closed {
+    margin-left: 0;
+  }
 }
 
 /* ── Page header ── */
