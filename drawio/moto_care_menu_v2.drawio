@@ -1,0 +1,96 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="메뉴 구조도" id="menu-structure">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="1150" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="title" value="모토케어 (moto_care) v2.0 — 전체 메뉴 구조도" style="text;html=1;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#1a2330;" vertex="1" parent="1">
+          <mxGeometry x="40" y="30" width="700" height="40" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sidebar-bg" value="직원 대시보드&#10;(사이드바)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1f2a3a;strokeColor=#1f2a3a;fontColor=#ffffff;fontStyle=1;fontSize=13;verticalAlign=top;spacingTop=10;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="270" y="95" width="230" height="1010" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m1" value="🏍 오토바이 목록" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="140" width="170" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d1" value="&lt;b&gt;오토바이 상세&lt;/b&gt; (행 클릭 → /motorcycles/:id)&lt;br&gt;• 차량정보 · 누적 수리비 · 총 방문&lt;br&gt;• QR 연결 / 연결 해제&lt;br&gt;• 수리 시작 (방문+수리+소모품 통합 입력)&lt;br&gt;• 방문 이력 (추가 수리 · 항목 삭제)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9fb3c8;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="560" y="130" width="440" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#82b366;" edge="1" parent="1" source="m1" target="d1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="m2" value="➕ 오토바이 등록" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="300" width="170" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d2" value="• 번호판 · 모델명 · 소유자 · 연락처 (모두 필수)&lt;br&gt;• 미연결 QR 선택 → 즉시 연결 (선택)&lt;br&gt;• 입력 형식 자동: 전화 000-0000-0000, 금액 콤마&lt;br&gt;• 필수 미입력 시 빨간 테두리 + 안내" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9fb3c8;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="560" y="295" width="440" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#82b366;" edge="1" parent="1" source="m2" target="d2"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="m3" value="📋 예약 요청 [N]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="445" width="170" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d3" value="• 탭: 전체 / 요청 / 수리중 / 완료 / 취소&lt;br&gt;• 상태 흐름: 요청 → (수리 시작)수리중 → (완료 버튼)완료&lt;br&gt;• 실시간 토스트 알림 (우하단, 5초 폴링)&lt;br&gt;• 같은 차 미완료 예약 시 중복 차단&lt;br&gt;• 완료건 → 추가 수리 (새 방문으로 기록)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9fb3c8;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="560" y="435" width="440" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#82b366;" edge="1" parent="1" source="m3" target="d3"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="m4" value="📊 소모품 현황" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="600" width="170" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d4" value="• 일자별 / 누적 토글&lt;br&gt;• 기간 프리셋: 1주일 / 1달 / 3달 / 1년&lt;br&gt;• 집계 단위 자동 (일/주/월) — 우하단 라벨 표시&lt;br&gt;• 소모품 종류 필터 · CSV 다운로드" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9fb3c8;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="560" y="595" width="440" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#82b366;" edge="1" parent="1" source="m4" target="d4"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="m5" value="📑 수리 상세 내역" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="745" width="170" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d5" value="• 기간 프리셋(1주/1달/3달/1년) · 전체 날짜순 기본&lt;br&gt;• 수리 항목마다 한 줄 (같은 방문은 빈칸으로 묶음)&lt;br&gt;• 컬럼: 날짜·번호판·모델·소유자·연락처·주행거리·항목·금액·메모&lt;br&gt;• 총 건수 · 총 금액 합계 · CSV 다운로드" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9fb3c8;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="560" y="740" width="440" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#82b366;" edge="1" parent="1" source="m5" target="d5"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="m6" value="🏷 QR 발급" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="890" width="170" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d6" value="• 빈 QR 묶음 생성 (방수·부착용 선발급)&lt;br&gt;• 발급된 전체 QR 목록 (전체 / 연결됨 / 미연결)&lt;br&gt;• 연결된 행 클릭 → 해당 오토바이 상세로 이동" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9fb3c8;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="560" y="885" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#82b366;" edge="1" parent="1" source="m6" target="d6"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="m7" value="⚙ 시스템 설정" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="1020" width="170" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d7" value="• 수리항목 마스터 (직원 드롭다운 원본)&lt;br&gt;• 예약항목 마스터 (고객 QR 드롭다운 원본)&lt;br&gt;• 활성/비활성 토글 (드롭다운 노출 제어)&lt;br&gt;• 완전 삭제 (경고 후 행 제거 · 같은 이름 재추가 가능)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9fb3c8;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="560" y="1015" width="440" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#82b366;" edge="1" parent="1" source="m7" target="d7"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="cust-bg" value="고객 (스마트폰 QR 스캔)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6d5;strokeColor=#d79b6e;fontColor=#7a3e12;fontStyle=1;fontSize=13;verticalAlign=top;spacingTop=10;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="130" width="500" height="360" as="geometry" />
+        </mxCell>
+        <mxCell id="c0" value="QR 스캔 → /qr/:qrId (서버 렌더링)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff3eb;strokeColor=#d79b6e;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="175" width="440" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="c1" value="&lt;b&gt;연결된 차량&lt;/b&gt; → 예약 요청 화면&lt;br&gt;• 정비 항목 드롭다운 (엔진오일/타이어/기타)&lt;br&gt;• 예약 보내기 → 접수 + 대기 건수 안내&lt;br&gt;&#160;&#160;&quot;앞으로 N건 진행/예정&quot;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff3eb;strokeColor=#d79b6e;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="245" width="440" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="&lt;b&gt;미연결 / 미등록 QR&lt;/b&gt; → 안내 화면&lt;br&gt;• &quot;아직 등록되지 않은 차량입니다&quot;&lt;br&gt;• 정비소 전화 버튼 (예약 불가)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff3eb;strokeColor=#d79b6e;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="375" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="ec0a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#d79b6e;" edge="1" parent="1" source="c0" target="c1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ec0b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#d79b6e;" edge="1" parent="1" source="c0" target="c2"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="bridge" value="예약 알림 (유일한 연결 지점)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;dashed=1;strokeColor=#d79b6e;fontColor=#7a3e12;fontSize=11;" edge="1" parent="1" source="c1" target="d3"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="legend" value="범례&#10;초록 = 사이드바 메뉴   흰색 = 화면별 주요 기능   주황 = 고객(QR) 세계&#10;점선 화살표 = 고객·직원 두 세계가 만나는 단 하나의 지점(예약 알림)" style="text;html=1;align=left;verticalAlign=top;fontSize=12;fontColor=#44515f;spacingLeft=4;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="520" width="500" height="80" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

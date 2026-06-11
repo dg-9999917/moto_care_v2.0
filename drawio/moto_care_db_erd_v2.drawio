@@ -1,0 +1,63 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="DB 관계도" id="db-erd">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="title" value="모토케어 (moto_care) v2.0 — DB 관계도 (SQLite, 8 테이블)" style="text;html=1;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#1a2330;" vertex="1" parent="1">
+          <mxGeometry x="40" y="30" width="900" height="40" as="geometry" />
+        </mxCell>
+
+        <mxCell id="t_mc" value="&lt;b&gt;motorcycles&lt;/b&gt; (오토바이)&lt;hr size=&quot;1&quot;&gt;🔑 id (PK)&lt;br&gt;license_plate (UNIQUE)&lt;br&gt;model_name&lt;br&gt;owner_name&lt;br&gt;contact&lt;br&gt;memo&lt;br&gt;created_at" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="500" y="430" width="240" height="180" as="geometry" />
+        </mxCell>
+
+        <mxCell id="t_qr" value="&lt;b&gt;qr_codes&lt;/b&gt; (QR)&lt;hr size=&quot;1&quot;&gt;🔑 id (PK) — QR URL 번호&lt;br&gt;motorcycle_id (FK, NULL 허용)&lt;br&gt;linked_at&lt;br&gt;created_at" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="120" y="200" width="260" height="120" as="geometry" />
+        </mxCell>
+
+        <mxCell id="t_res" value="&lt;b&gt;reservations&lt;/b&gt; (예약)&lt;hr size=&quot;1&quot;&gt;🔑 id (PK)&lt;br&gt;motorcycle_id (FK)&lt;br&gt;item&lt;br&gt;status (requested/in_progress/&lt;br&gt;&#160;&#160;completed/cancelled)&lt;br&gt;visit_id (FK, NULL 허용)&lt;br&gt;note · created_at · updated_at" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="120" y="700" width="260" height="160" as="geometry" />
+        </mxCell>
+
+        <mxCell id="t_vis" value="&lt;b&gt;visits&lt;/b&gt; (방문 = 수리 1회)&lt;hr size=&quot;1&quot;&gt;🔑 id (PK)&lt;br&gt;motorcycle_id (FK)&lt;br&gt;visited_at&lt;br&gt;mileage&lt;br&gt;memo&lt;br&gt;created_at" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="900" y="440" width="240" height="160" as="geometry" />
+        </mxCell>
+
+        <mxCell id="t_rep" value="&lt;b&gt;repairs&lt;/b&gt; (수리 항목)&lt;hr size=&quot;1&quot;&gt;🔑 id (PK)&lt;br&gt;visit_id (FK)&lt;br&gt;repair_item (이름 복사 저장)&lt;br&gt;cost&lt;br&gt;created_at" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="230" width="260" height="130" as="geometry" />
+        </mxCell>
+
+        <mxCell id="t_con" value="&lt;b&gt;consumables&lt;/b&gt; (소모품 교체)&lt;hr size=&quot;1&quot;&gt;🔑 id (PK)&lt;br&gt;motorcycle_id (FK)&lt;br&gt;visit_id (FK, NULL 허용)&lt;br&gt;consumable_name&lt;br&gt;replaced_at&lt;br&gt;mileage_at_replacement&lt;br&gt;memo · created_at" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="540" width="260" height="160" as="geometry" />
+        </mxCell>
+
+        <mxCell id="t_ri" value="&lt;b&gt;repair_items&lt;/b&gt; (수리항목 마스터)&lt;hr size=&quot;1&quot;&gt;🔑 id (PK)&lt;br&gt;name (UNIQUE)&lt;br&gt;active&lt;br&gt;created_at" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="640" y="120" width="240" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="t_rsi" value="&lt;b&gt;reservation_items&lt;/b&gt; (예약항목 마스터)&lt;hr size=&quot;1&quot;&gt;🔑 id (PK)&lt;br&gt;name (UNIQUE)&lt;br&gt;active&lt;br&gt;created_at" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="120" y="120" width="240" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="r_mc_qr" value="1 : N" style="edgeStyle=entityRelationEdgeStyle;rounded=1;html=1;startArrow=none;endArrow=ERmany;fontSize=11;fontColor=#333333;" edge="1" parent="1" source="t_mc" target="t_qr"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="r_mc_vis" value="1 : N" style="edgeStyle=entityRelationEdgeStyle;rounded=1;html=1;startArrow=none;endArrow=ERmany;fontSize=11;fontColor=#333333;" edge="1" parent="1" source="t_mc" target="t_vis"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="r_mc_res" value="1 : N" style="edgeStyle=entityRelationEdgeStyle;rounded=1;html=1;startArrow=none;endArrow=ERmany;fontSize=11;fontColor=#333333;" edge="1" parent="1" source="t_mc" target="t_res"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="r_mc_con" value="1 : N" style="edgeStyle=entityRelationEdgeStyle;rounded=1;html=1;startArrow=none;endArrow=ERmany;fontSize=11;fontColor=#333333;" edge="1" parent="1" source="t_mc" target="t_con"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="r_vis_rep" value="1 : N" style="edgeStyle=entityRelationEdgeStyle;rounded=1;html=1;startArrow=none;endArrow=ERmany;fontSize=11;fontColor=#333333;" edge="1" parent="1" source="t_vis" target="t_rep"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="r_vis_con" value="1 : N" style="edgeStyle=entityRelationEdgeStyle;rounded=1;html=1;startArrow=none;endArrow=ERmany;fontSize=11;fontColor=#333333;" edge="1" parent="1" source="t_vis" target="t_con"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="r_res_vis" value="0..1 (예약→수리 연결)" style="edgeStyle=entityRelationEdgeStyle;rounded=1;html=1;startArrow=none;endArrow=ERone;dashed=1;fontSize=11;fontColor=#7a7a2e;" edge="1" parent="1" source="t_res" target="t_vis"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="note_master" value="※ repair_items / reservation_items 는 드롭다운 '원본 목록'.&#10;실제 기록(repairs.repair_item, reservations.item)에는 선택한 &#10;이름을 문자열로 복사 저장하므로 FK 로 묶지 않음.&#10;→ 마스터에서 삭제해도 과거 기록은 보존됨." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff8e1;strokeColor=#d6b656;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="900" y="760" width="420" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="legend" value="범례:  파랑 = 차량·수리 핵심 / 초록 = QR·예약 / 노랑 = 마스터(독립).  ─&lt; = N(다), ─| = 1.  점선 = NULL 허용 연결." style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#44515f;" vertex="1" parent="1">
+          <mxGeometry x="120" y="920" width="1100" height="30" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

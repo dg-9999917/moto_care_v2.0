@@ -330,7 +330,7 @@ export default function ConsumableSummary() {
             </ResponsiveContainer>
             <div style={{
               position: 'absolute', bottom: 8, right: 8,
-              fontSize: 11, color: '#cbd5e1', userSelect: 'none',
+              fontSize: 11, color: '#94a3b8', userSelect: 'none',
             }}>
               집계 단위: {bucketLabel}
             </div>
